@@ -36,3 +36,9 @@ Per provare una località: `index.html?lat=63.42&lon=-19.0`.
 
 Apri `index.html` nel browser: freccia su/giù = rotella, spazio = tasto laterale.
 Con gli strumenti sviluppatore imposta la finestra a 240×282 per vedere le dimensioni reali.
+
+## Aggiornamenti
+
+L'app controlla `version.json` all'avvio, quando torna in primo piano e ogni 30 minuti: se la versione è cambiata si ricarica da sola.
+Prima di ogni commit che modifica l'app lancia `tools/bump-version.sh` per incrementare la versione.
+GitHub Pages impiega 1–2 minuti a pubblicare le modifiche.

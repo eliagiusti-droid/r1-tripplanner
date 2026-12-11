@@ -41,4 +41,22 @@
 
   // Aggiorna il meteo ogni 15 minuti
   setInterval(() => { if (App.pos) Meteo.load(App.pos); }, 15 * 60 * 1000);
+
+  // Aggiornamento automatico dell'app: se su GitHub c'è una versione nuova, ricarica
+  // con ?v=<nuova> così l'r1 non usa i file vecchi in cache.
+  async function checkUpdate() {
+    try {
+      const mine = document.querySelector('meta[name="app-version"]').content;
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      const latest = String((await r.json()).version);
+      const q = new URLSearchParams(location.search);
+      if (latest !== mine && q.get('v') !== latest) { // q.get('v') evita ricariche infinite
+        q.set('v', latest);
+        location.replace('index.html?' + q.toString());
+      }
+    } catch (e) { /* offline: si tiene la versione attuale */ }
+  }
+  checkUpdate();
+  setInterval(checkUpdate, 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 })();

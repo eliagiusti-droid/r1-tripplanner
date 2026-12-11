@@ -21,7 +21,8 @@
   <code id="payload"></code>
 <script>
   // L'URL della creation è index.html nella stessa cartella di questa pagina
-  const url = new URL('index.html', location.href).href;
+  // ?v=... forza l'r1 a scaricare la versione più recente al momento dell'installazione
+  const url = new URL('index.html?v=' + Date.now().toString(36), location.href).href;
   const payload = {
     title: 'Iceland Trip',
     url: url,
