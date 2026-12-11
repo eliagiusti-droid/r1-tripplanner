@@ -11,26 +11,43 @@ const App = {
 // Mostra gli errori JavaScript sullo schermo per 6 secondi (sull'r1 non c'è una console)
 function showError(msg) {
   const t = document.getElementById('toast'); if (!t) return;
-  t.textContent = '⚠️ ' + msg; t.classList.remove('hidden');
+  t.textContent = msg; t.classList.remove('hidden');
   clearTimeout(showError._t); showError._t = setTimeout(() => t.classList.add('hidden'), 6000);
 }
 window.addEventListener('error', (e) => showError((e.message || 'errore') + (e.lineno ? ` (${(e.filename || '').split('/').pop()}:${e.lineno})` : '')));
 window.addEventListener('unhandledrejection', (e) => showError(String((e.reason && e.reason.message) || e.reason)));
 
+// Icone a linea, monocromatiche (colore = colore del testo)
+const CLOUD = 'M7 15h10a3.5 3.5 0 0 0 .3-6.98A5 5 0 0 0 7.7 7.3 3.9 3.9 0 0 0 7 15z';
+const ICONS = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
+  part: '<circle cx="8.5" cy="8.5" r="3"/><path d="M8.5 3v1.2M3 8.5h1.2M4.6 4.6l.9.9M12.4 4.6l-.9.9"/><path d="M10 19h8a3 3 0 0 0 .3-5.98A4.3 4.3 0 0 0 10.6 12.3 3.4 3.4 0 0 0 10 19z"/>',
+  cloud: '<path d="M7 18h10a3.5 3.5 0 0 0 .3-6.98A5 5 0 0 0 7.7 10.3 3.9 3.9 0 0 0 7 18z"/>',
+  fog: '<path d="M4 8h16M6 12h12M4 16h16"/>',
+  drizzle: `<path d="${CLOUD}"/><path d="M9 18.5v1M13 18.5v1M17 18.5v1"/>`,
+  rain: `<path d="${CLOUD}"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>`,
+  snow: `<path d="${CLOUD}"/><circle cx="9" cy="19" r=".6"/><circle cx="13" cy="21" r=".6"/><circle cx="16.5" cy="19" r=".6"/>`,
+  storm: `<path d="${CLOUD}"/><path d="M13 16l-2 3h3l-2 3"/>`,
+  na: '<circle cx="12" cy="12" r="1"/>'
+};
+function icon(name) {
+  return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.na}</svg>`;
+}
+
 // Codici meteo WMO usati da Open-Meteo → icona e descrizione
 const WMO = {
-  0: ['☀️', 'Sereno'], 1: ['🌤️', 'Prevalentemente sereno'], 2: ['⛅', 'Parzialmente nuvoloso'],
-  3: ['☁️', 'Coperto'], 45: ['🌫️', 'Nebbia'], 48: ['🌫️', 'Nebbia con brina'],
-  51: ['🌦️', 'Pioviggine debole'], 53: ['🌦️', 'Pioviggine'], 55: ['🌧️', 'Pioviggine intensa'],
-  56: ['🌧️', 'Pioviggine gelata'], 57: ['🌧️', 'Pioviggine gelata intensa'],
-  61: ['🌦️', 'Pioggia debole'], 63: ['🌧️', 'Pioggia'], 65: ['🌧️', 'Pioggia forte'],
-  66: ['🌧️', 'Pioggia gelata'], 67: ['🌧️', 'Pioggia gelata forte'],
-  71: ['🌨️', 'Neve debole'], 73: ['🌨️', 'Neve'], 75: ['❄️', 'Neve forte'], 77: ['🌨️', 'Granelli di neve'],
-  80: ['🌦️', 'Rovesci deboli'], 81: ['🌧️', 'Rovesci'], 82: ['⛈️', 'Rovesci violenti'],
-  85: ['🌨️', 'Rovesci di neve'], 86: ['❄️', 'Rovesci di neve forti'],
-  95: ['⛈️', 'Temporale'], 96: ['⛈️', 'Temporale con grandine'], 99: ['⛈️', 'Temporale forte con grandine']
+  0: ['sun', 'Sereno'], 1: ['part', 'Prevalentemente sereno'], 2: ['part', 'Parzialmente nuvoloso'],
+  3: ['cloud', 'Coperto'], 45: ['fog', 'Nebbia'], 48: ['fog', 'Nebbia con brina'],
+  51: ['drizzle', 'Pioviggine debole'], 53: ['drizzle', 'Pioviggine'], 55: ['drizzle', 'Pioviggine intensa'],
+  56: ['drizzle', 'Pioviggine gelata'], 57: ['drizzle', 'Pioviggine gelata intensa'],
+  61: ['rain', 'Pioggia debole'], 63: ['rain', 'Pioggia'], 65: ['rain', 'Pioggia forte'],
+  66: ['rain', 'Pioggia gelata'], 67: ['rain', 'Pioggia gelata forte'],
+  71: ['snow', 'Neve debole'], 73: ['snow', 'Neve'], 75: ['snow', 'Neve forte'], 77: ['snow', 'Granelli di neve'],
+  80: ['rain', 'Rovesci deboli'], 81: ['rain', 'Rovesci'], 82: ['storm', 'Rovesci violenti'],
+  85: ['snow', 'Rovesci di neve'], 86: ['snow', 'Rovesci di neve forti'],
+  95: ['storm', 'Temporale'], 96: ['storm', 'Temporale con grandine'], 99: ['storm', 'Temporale forte con grandine']
 };
-function wmo(code) { return WMO[code] || ['❔', 'N/D']; }
+function wmo(code) { const w = WMO[code] || ['na', 'N/D']; return [icon(w[0]), w[1]]; }
 
 // Soglie vento per la guida (m/s) – da tarare
 function windClass(gust) {

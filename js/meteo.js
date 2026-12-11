@@ -30,11 +30,11 @@ const Meteo = {
   render(d, offline) {
     const c = d.current;
     const [icon, desc] = wmo(c.weather_code);
-    document.getElementById('now-icon').textContent = icon;
+    document.getElementById('now-icon').innerHTML = icon;
     document.getElementById('now-temp').textContent = Math.round(c.temperature_2m) + '°';
     document.getElementById('now-desc').textContent = desc;
     document.getElementById('now-feel').textContent = 'Perc. ' + Math.round(c.apparent_temperature) + '°';
-    document.getElementById('now-wind').textContent = '💨 ' + Math.round(c.wind_speed_10m) + ' m/s';
+    document.getElementById('now-wind').textContent = 'Vento ' + Math.round(c.wind_speed_10m) + ' m/s';
     const $g = document.getElementById('now-gust');
     $g.textContent = 'Raff. ' + Math.round(c.wind_gusts_10m) + ' m/s';
     $g.className = 'w ' + windClass(c.wind_gusts_10m);
@@ -60,7 +60,7 @@ const Meteo = {
     const t = new Date(d._savedAt);
     const age = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
     document.getElementById('foot').innerHTML =
-      `<span>${offline ? '⚠️ Offline · dati delle ' : 'Aggiornato '}${age}</span><span>Vento/raffiche m/s</span>`;
+      `<span>${offline ? 'Offline · dati delle ' : 'Aggiornato '}${age}</span><span>Vento/raffiche m/s</span>`;
   },
 
   // La rotella scorre la lista ora per ora

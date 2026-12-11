@@ -16,7 +16,7 @@
   document.getElementById('btn-loc-back').addEventListener('click', () => show('meteo'));
 
   // ---------- Posizione ----------
-  const SOURCE_LABEL = { gps: '📍 ', url: '📍 ', manual: '📌 ', r1: '🐰 ', ip: '📶 ≈ ', last: '🕘 ', default: '❔ ' };
+  const SOURCE_LABEL = { gps: 'GPS', url: '', manual: '', r1: '≈ r1', ip: '≈ rete', last: 'ultima', default: 'predef.' };
   const SOURCE_TEXT = {
     gps: 'GPS', url: 'indirizzo', manual: 'scelta a mano', r1: 'assistente r1',
     ip: 'connessione internet (approssimativa)', last: 'ultima posizione nota', default: 'predefinita (Reykjavík)'
@@ -25,13 +25,14 @@
   async function setPosition(pos) {
     App.pos = pos;
     const $place = document.getElementById('place');
-    const label = (n) => (SOURCE_LABEL[pos.source] || '📍 ') + n;
-    $place.textContent = label(pos.name || `${pos.lat.toFixed(2)}, ${pos.lon.toFixed(2)}`);
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const label = (n) => esc(n) + (SOURCE_LABEL[pos.source] ? `<small>${SOURCE_LABEL[pos.source]}</small>` : '');
+    $place.innerHTML = label(pos.name || `${pos.lat.toFixed(2)}, ${pos.lon.toFixed(2)}`);
     Meteo.load(pos);
     MapView.moveTo(pos);
     if (!pos.name) {
       const n = await placeName(pos.lat, pos.lon);
-      if (n && App.pos === pos) { pos.name = n; $place.textContent = label(n); }
+      if (n && App.pos === pos) { pos.name = n; $place.innerHTML = label(n); }
     }
   }
 
@@ -76,7 +77,7 @@
   document.getElementById('btn-auto').addEventListener('click', async () => {
     Cache.set('manualPos', null);
     show('meteo');
-    document.getElementById('place').textContent = '📍 Localizzazione…';
+    document.getElementById('place').textContent = 'Localizzazione…';
     setPosition(await getPosition());
   });
 

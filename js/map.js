@@ -122,7 +122,7 @@ const MapView = {
       const old = Cache.get('mapgrid2');
       if (old && old.sw && old.ne && Array.isArray(old.data) && !this.ready) {
         this.setGrid(old.data, L.latLngBounds(old.sw, old.ne));
-        $msg.textContent = '⚠️ Offline: dati salvati';
+        $msg.textContent = 'Offline: dati salvati';
         setTimeout(() => $msg.classList.add('hidden'), 2000);
       } else if (!this.ready) {
         $msg.textContent = 'Meteo non disponibile: ' + (e && e.message ? e.message : 'nessuna connessione');
@@ -176,24 +176,20 @@ const MapView = {
         const k = (y * W + x) * 4;
         const p = lerp(g.pr, fr, fc);
         const cc = lerp(g.cc, fr, fc) / 100;
-        // base: nuvole grigio chiaro, trasparenza in base alla copertura
-        let r = 216, gg = 222, bb = 233, a = Math.max(0, cc - 0.15) * 0.75;
+        // Colori dalla palette: nuvole ardesia, pioggia oliva → terracotta se forte, neve bianco caldo
+        let r = 124, gg = 146, bb = 153, a = Math.max(0, cc - 0.15) * 0.8;
         if (p > 0.05) {
           const snowShare = Math.min(1, lerp(g.sn, fr, fc) / 0.7 / p); // 1 cm neve ≈ 0,7 mm acqua
-          let pr, pg, pb;
-          // pioggia: azzurro → blu → blu scuro in modo continuo (0,5 → 2 → 6 mm/h)
-          const u = p < 2 ? Math.max(0, (p - 0.5) / 1.5) * 0.5 : 0.5 + Math.min(1, (p - 2) / 4) * 0.5;
-          pr = u < .5 ? 90 - 86 * u : 47 - 34 * (u - .5);
-          pg = u < .5 ? 160 - 74 * u : 123 - 126 * (u - .5);
-          pb = u < .5 ? 255 : 255 - 110 * (u - .5);
-          if (snowShare > 0) {                                    // neve: rosa/viola, sfumata
+          const u = Math.min(1, Math.max(0, (p - 1) / 4));             // 1 → 5 mm/h
+          let pr = 171 + (215 - 171) * u, pg = 181 + (129 - 181) * u, pb = 87 + (106 - 87) * u;
+          if (snowShare > 0) {
             const sv = Math.min(1, snowShare * 1.5);
-            pr += (228 - pr) * sv; pg += (143 - pg) * sv; pb += (240 - pb) * sv;
+            pr += (242 - pr) * sv; pg += (239 - pg) * sv; pb += (233 - pb) * sv;
           }
           // passaggio graduale nuvole → precipitazione tra 0,05 e 0,5 mm/h
           const t = Math.min(1, (p - 0.05) / 0.45);
           r = r + (pr - r) * t; gg = gg + (pg - gg) * t; bb = bb + (pb - bb) * t;
-          a = a + (Math.min(1, 0.45 + p / 4) - a) * t;
+          a = a + (Math.min(1, 0.55 + p / 5) - a) * t;
         }
         px[k] = r; px[k + 1] = gg; px[k + 2] = bb; px[k + 3] = Math.round(a * 255);
       }

@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=no">
-<meta name="app-version" content="7">
+<meta name="app-version" content="8">
 <title>Iceland Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=7">
-<link rel="stylesheet" href="css/app.css?v=7">
+<link rel="stylesheet" href="lib/leaflet.css?v=8">
+<link rel="stylesheet" href="css/app.css?v=8">
 </head>
 <body>
 <div id="app">
@@ -14,19 +14,19 @@
   <!-- Schermata METEO -->
   <section id="screen-meteo" class="screen active">
     <header class="bar">
-      <button id="place" class="place">📍 Localizzazione…</button>
-      <button id="btn-map" class="chip">Mappa ☁</button>
+      <button id="place" class="place">Localizzazione…</button>
+      <button id="btn-map" class="chip">Mappa</button>
     </header>
 
     <div id="now" class="now">
-      <div class="now-icon" id="now-icon">…</div>
+      <div class="now-icon" id="now-icon"></div>
       <div class="now-main">
         <div class="now-temp" id="now-temp">--°</div>
         <div class="now-desc" id="now-desc">Caricamento</div>
       </div>
       <div class="now-side">
         <div id="now-feel">Perc. --°</div>
-        <div id="now-wind">💨 -- m/s</div>
+        <div id="now-wind">Vento -- m/s</div>
         <div id="now-gust">Raff. -- m/s</div>
       </div>
     </div>
@@ -41,7 +41,7 @@
   <section id="screen-loc" class="screen">
     <header class="bar">
       <button id="btn-loc-back" class="chip">◀ Meteo</button>
-      <button id="btn-auto" class="chip ghost">📡 Automatica</button>
+      <button id="btn-auto" class="chip ghost">Automatica</button>
     </header>
     <form id="loc-form" class="loc-form">
       <input id="loc-input" type="text" placeholder="Cerca città…" autocomplete="off" enterkeyhint="search">
@@ -63,6 +63,7 @@
       <div class="legend">
         <span><i class="sw cloud"></i>Nuvole</span>
         <span><i class="sw rain"></i>Pioggia</span>
+        <span><i class="sw heavy"></i>Forte</span>
         <span><i class="sw snow"></i>Neve</span>
       </div>
     </div>
@@ -72,10 +73,10 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=7"></script>
-<script src="js/common.js?v=7"></script>
-<script src="js/meteo.js?v=7"></script>
-<script src="js/map.js?v=7"></script>
-<script src="js/app.js?v=7"></script>
+<script src="lib/leaflet.js?v=8"></script>
+<script src="js/common.js?v=8"></script>
+<script src="js/meteo.js?v=8"></script>
+<script src="js/map.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
 </body>
 </html>
