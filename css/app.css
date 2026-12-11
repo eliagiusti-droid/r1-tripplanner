@@ -76,3 +76,18 @@ button { font: inherit; color: inherit; border: 0; background: none; }
 .osm-dark { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
 .wx-layer { image-rendering: auto; }
 .me-dot { width: 12px; height: 12px; border-radius: 50%; background: #3ddc97; border: 2px solid #fff; box-shadow: 0 0 6px #000; }
+
+/* ---------- POSIZIONE ---------- */
+.place { text-align: left; max-width: 150px; }
+.chip.ghost { background: #16233a; color: #e8f1ff; }
+.loc-form { display: flex; gap: 6px; padding: 4px 8px; }
+.loc-form input {
+  flex: 1; min-width: 0; height: 28px; border-radius: 8px; border: 1px solid #2a3b5a;
+  background: #0f1a2c; color: #e8f1ff; padding: 0 8px; font-size: 13px;
+}
+.loc-results { list-style: none; flex: 1; overflow-y: auto; padding: 2px 0; scrollbar-width: none; }
+.loc-results::-webkit-scrollbar { display: none; }
+.loc-results li { padding: 5px 8px; border-bottom: 1px solid #142036; font-size: 12.5px; }
+.loc-results li small { display: block; color: #8fa6c4; font-size: 10px; }
+.loc-results li.sel { background: #16233a; }
+.loc-diag { font-size: 9.5px; color: #6f86a6; padding: 4px 8px 6px; border-top: 1px solid #1d2b45; line-height: 1.4; }

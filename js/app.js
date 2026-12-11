@@ -7,37 +7,102 @@
     document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
     document.getElementById('screen-' + name).classList.add('active');
     if (name === 'map') { MapView.init(App.pos || App.DEFAULT_POS); MapView.show(); }
+    if (name === 'loc') Loc.open();
   }
 
   document.getElementById('btn-map').addEventListener('click', () => show('map'));
   document.getElementById('btn-back').addEventListener('click', () => show('meteo'));
+  document.getElementById('place').addEventListener('click', () => show('loc'));
+  document.getElementById('btn-loc-back').addEventListener('click', () => show('meteo'));
 
-  // Rotella: giù = avanti nel tempo, su = indietro
-  window.addEventListener('scrollDown', () => (current === 'map' ? MapView : Meteo).next());
-  window.addEventListener('scrollUp', () => (current === 'map' ? MapView : Meteo).prev());
-  // Tasto laterale: passa da Meteo a Mappa e viceversa
-  window.addEventListener('sideClick', () => show(current === 'map' ? 'meteo' : 'map'));
+  // ---------- Posizione ----------
+  const SOURCE_LABEL = { gps: '📍 ', url: '📍 ', manual: '📌 ', r1: '🐰 ', ip: '📶 ≈ ', last: '🕘 ', default: '❔ ' };
+  const SOURCE_TEXT = {
+    gps: 'GPS', url: 'indirizzo', manual: 'scelta a mano', r1: 'assistente r1',
+    ip: 'connessione internet (approssimativa)', last: 'ultima posizione nota', default: 'predefinita (Reykjavík)'
+  };
 
-  // Nel browser del computer: frecce = rotella, spazio = tasto laterale
+  async function setPosition(pos) {
+    App.pos = pos;
+    const $place = document.getElementById('place');
+    const label = (n) => (SOURCE_LABEL[pos.source] || '📍 ') + n;
+    $place.textContent = label(pos.name || `${pos.lat.toFixed(2)}, ${pos.lon.toFixed(2)}`);
+    Meteo.load(pos);
+    MapView.moveTo(pos);
+    if (!pos.name) {
+      const n = await placeName(pos.lat, pos.lon);
+      if (n && App.pos === pos) { pos.name = n; $place.textContent = label(n); }
+    }
+  }
+
+  const Loc = {
+    results: [], sel: 0,
+    open() {
+      const p = App.pos;
+      document.getElementById('loc-diag').innerHTML =
+        `Fonte attuale: <b>${p ? SOURCE_TEXT[p.source] || p.source : '—'}</b><br>`
+        + `GPS: ${App.diag.gps} · r1: ${App.diag.r1} · Rete: ${App.diag.ip}`;
+      document.getElementById('btn-auto').style.display = Cache.get('manualPos') ? '' : 'none';
+    },
+    render() {
+      const $r = document.getElementById('loc-results');
+      $r.innerHTML = this.results.length
+        ? this.results.map((x, i) => `<li data-i="${i}" class="${i === this.sel ? 'sel' : ''}">${x.name}<small>${x.detail}</small></li>`).join('')
+        : '<li><small>Nessun risultato</small></li>';
+      const s = $r.querySelector('.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
+    },
+    choose(i) {
+      const x = this.results[i]; if (!x) return;
+      Cache.set('manualPos', x);
+      setPosition(x);
+      show('meteo');
+    },
+    next() { if (this.results.length) { this.sel = Math.min(this.results.length - 1, this.sel + 1); this.render(); } },
+    prev() { if (this.results.length) { this.sel = Math.max(0, this.sel - 1); this.render(); } }
+  };
+
+  document.getElementById('loc-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const $in = document.getElementById('loc-input');
+    const text = $in.value.trim(); if (!text) return;
+    $in.blur();
+    document.getElementById('loc-results').innerHTML = '<li><small>Ricerca…</small></li>';
+    try { Loc.results = await searchPlaces(text); } catch (err) { Loc.results = []; }
+    Loc.sel = 0; Loc.render();
+  });
+  document.getElementById('loc-results').addEventListener('click', (e) => {
+    const li = e.target.closest('li[data-i]'); if (li) Loc.choose(+li.dataset.i);
+  });
+  document.getElementById('btn-auto').addEventListener('click', async () => {
+    Cache.set('manualPos', null);
+    show('meteo');
+    document.getElementById('place').textContent = '📍 Localizzazione…';
+    setPosition(await getPosition());
+  });
+
+  // ---------- Comandi hardware ----------
+  // Rotella: giù = avanti / ora successiva, su = indietro
+  const target = () => ({ map: MapView, loc: Loc }[current] || Meteo);
+  window.addEventListener('scrollDown', () => target().next());
+  window.addEventListener('scrollUp', () => target().prev());
+  // Tasto laterale: Meteo ↔ Mappa; nella ricerca sceglie la città evidenziata
+  window.addEventListener('sideClick', () => {
+    if (current === 'loc') return Loc.choose(Loc.sel);
+    show(current === 'map' ? 'meteo' : 'map');
+  });
+
+  // Nel browser del computer: frecce = rotella, Invio fuori dai campi = tasto laterale
   if (!App.onR1) {
     window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
       if (e.key === 'ArrowDown') { e.preventDefault(); window.dispatchEvent(new Event('scrollDown')); }
       if (e.key === 'ArrowUp') { e.preventDefault(); window.dispatchEvent(new Event('scrollUp')); }
       if (e.key === ' ') { e.preventDefault(); window.dispatchEvent(new Event('sideClick')); }
     });
   }
 
-  // Avvio
-  getPosition().then(async (pos) => {
-    App.pos = pos;
-    const $place = document.getElementById('place');
-    const label = (n) => ({ gps: '📍 ', url: '📍 ', ip: '📶 ≈ ' }[pos.source] || '📍 ≈ ') + n;
-    $place.textContent = label(pos.name || `${pos.lat.toFixed(2)}, ${pos.lon.toFixed(2)}`);
-    Meteo.load(pos);
-    const n = pos.name || await placeName(pos.lat, pos.lon);
-    if (n) $place.textContent = label(n);
-    if (pos.source === 'default') $place.title = 'GPS non disponibile: uso Reykjavík';
-  });
+  // ---------- Avvio ----------
+  getPosition().then(setPosition);
 
   // Aggiorna il meteo ogni 15 minuti
   setInterval(() => { if (App.pos) Meteo.load(App.pos); }, 15 * 60 * 1000);

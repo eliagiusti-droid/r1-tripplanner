@@ -1,16 +1,16 @@
 // Schermata MAPPA: nuvole e precipitazioni previste, ora per ora.
-// Dati: griglia di punti Open-Meteo attorno alla posizione (una sola richiesta, gratuita).
+// Dati: griglia di punti Open-Meteo che copre l'area visibile (una sola richiesta, gratuita).
+// Quando sposti o allarghi la mappa la griglia viene ricaricata per la nuova area.
 // La griglia viene interpolata e disegnata su un canvas sovrapposto alla mappa.
 const MapView = {
   HOURS: 24,          // ore di previsione navigabili
-  ROWS: 9, COLS: 11,  // punti della griglia (≈ 30 km tra un punto e l'altro)
-  SPAN_LAT: 1.3,      // ± gradi di latitudine (≈ 145 km a nord e a sud)
-  SPAN_LON: 2.8,      // ricalcolato in init() in base alla latitudine
-  map: null, overlay: null, grid: null, hour: 0, times: [], bounds: null, ready: false,
+  ROWS: 9, COLS: 11,  // punti della griglia sull'area visibile
+  map: null, overlay: null, marker: null, grid: null, gridBounds: null,
+  hour: 0, times: [], ready: false, loading: false, _timer: null,
 
   init(pos) {
     if (this.map) return;
-    this.map = L.map('map', { zoomControl: false, attributionControl: true });
+    this.map = L.map('map', { zoomControl: false, attributionControl: true, minZoom: 3, worldCopyJump: true });
     // Sfondo: OpenStreetMap (gratuito, senza chiave) scurito via CSS.
     // Se in futuro si ottiene una chiave CARTO gratuita, metterla in App.CARTO_KEY (common.js).
     if (App.CARTO_KEY) {
@@ -22,69 +22,119 @@ const MapView = {
         maxZoom: 12, className: 'osm-dark', attribution: '© OpenStreetMap · Open-Meteo'
       }).addTo(this.map);
     }
-    // Stessa area in km a qualsiasi latitudine: i gradi di longitudine si stringono verso i poli
-    const cosLat = Math.max(0.2, Math.cos(pos.lat * Math.PI / 180));
-    this.SPAN_LON = Math.min(30, this.SPAN_LAT * 1.15 * (240 / 282) / cosLat);
-    const s = pos.lat, w = pos.lon;
-    this.bounds = L.latLngBounds([s - this.SPAN_LAT, w - this.SPAN_LON], [s + this.SPAN_LAT, w + this.SPAN_LON]);
-    this.map.fitBounds(this.bounds.pad(-0.15));
-    L.marker([pos.lat, pos.lon], { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16] }) }).addTo(this.map);
-    this.load(pos);
+    this.map.setView([pos.lat, pos.lon], 7);
+    this.setMarker(pos);
+    // Dopo ogni spostamento/zoom: se l'area visibile non è coperta, ricarica (con un piccolo ritardo)
+    this.map.on('moveend', () => {
+      clearTimeout(this._timer);
+      this._timer = setTimeout(() => { if (!this.covers()) this.load(); }, 500);
+    });
+    this.load();
+  },
+
+  // Ricentra la mappa quando cambia la posizione (GPS o città scelta a mano)
+  moveTo(pos) {
+    if (!this.map) return;
+    this.setMarker(pos);
+    this.map.setView([pos.lat, pos.lon], 7);
+  },
+  setMarker(pos) {
+    if (this.marker) this.marker.setLatLng([pos.lat, pos.lon]);
+    else this.marker = L.marker([pos.lat, pos.lon], { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16] }) }).addTo(this.map);
   },
 
   // Quando la schermata diventa visibile Leaflet deve ricalcolare le dimensioni
-  show() { if (this.map) setTimeout(() => this.map.invalidateSize(), 50); },
+  show() { if (this.map) setTimeout(() => { this.map.invalidateSize(); if (!this.covers()) this.load(); }, 50); },
 
-  points(pos) {
+  // La griglia attuale copre l'area visibile ed è abbastanza fitta per questo zoom?
+  covers() {
+    if (!this.gridBounds) return false;
+    const v = this.map.getBounds(), g = this.gridBounds;
+    if (!g.contains(v)) return false;
+    const area = (b) => (b.getNorth() - b.getSouth()) * (b.getEast() - b.getWest());
+    return area(v) > area(g) / 6; // se hai zoomato molto, ricarica più dettagliata
+  },
+
+  // Area da caricare: quella visibile + 20% di margine, latitudini limitate a ±80°
+  targetBounds() {
+    const b = this.map.getBounds().pad(0.2);
+    const n = Math.min(80, b.getNorth()), s = Math.max(-80, b.getSouth());
+    let w = b.getWest(), e = b.getEast();
+    if (e - w > 359) { const c = (e + w) / 2; w = c - 179.5; e = c + 179.5; }
+    return L.latLngBounds([s, w], [n, e]);
+  },
+
+  // Righe equidistanti in proiezione Mercator, così la griglia combacia con la mappa anche da lontano
+  points(b) {
+    const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+    const unmerc = (y) => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
+    const yN = merc(b.getNorth()), yS = merc(b.getSouth());
     const lats = [], lons = [];
     for (let r = 0; r < this.ROWS; r++) {
+      const lat = unmerc(yN - (yN - yS) * r / (this.ROWS - 1)); // riga 0 = nord
       for (let c = 0; c < this.COLS; c++) {
-        // riga 0 = nord
-        lats.push((pos.lat + this.SPAN_LAT - (2 * this.SPAN_LAT * r) / (this.ROWS - 1)).toFixed(3));
-        let lon = pos.lon - this.SPAN_LON + (2 * this.SPAN_LON * c) / (this.COLS - 1);
+        let lon = b.getWest() + (b.getEast() - b.getWest()) * c / (this.COLS - 1);
         lon = ((lon + 540) % 360) - 180; // vicino alla linea del cambio di data
+        lats.push(lat.toFixed(3));
         lons.push(lon.toFixed(3));
       }
     }
     return { lats, lons };
   },
 
-  async load(pos) {
+  async load() {
+    if (this.loading) return;
     const $msg = document.getElementById('map-msg');
-    // Riusa i dati se hanno meno di 30 minuti (meno richieste a Open-Meteo, apertura immediata)
+    const b = this.targetBounds();
+    const key = b.toBBoxString();
+    // Riusa i dati salvati se hanno meno di 30 minuti e coprono l'area
     const cached = Cache.get('mapgrid');
-    if (cached && Date.now() - cached.at < 30 * 60 * 1000 && cached.rows === this.ROWS
-        && Math.abs(cached.lat - pos.lat) < 0.1 && Math.abs(cached.lon - pos.lon) < 0.1) {
-      this.setGrid(cached.data);
-      $msg.classList.add('hidden');
-      return;
+    if (cached && Date.now() - cached.at < 30 * 60 * 1000 && cached.rows === this.ROWS) {
+      const cb = L.latLngBounds(cached.sw, cached.ne);
+      if (cb.contains(this.map.getBounds())) {
+        const area = (x) => (x.getNorth() - x.getSouth()) * (x.getEast() - x.getWest());
+        if (area(this.map.getBounds()) > area(cb) / 6) {
+          this.setGrid(cached.data, cb);
+          $msg.classList.add('hidden');
+          return;
+        }
+      }
     }
-    const { lats, lons } = this.points(pos);
+    const { lats, lons } = this.points(b);
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${lats.join(',')}&longitude=${lons.join(',')}`
-      + `&hourly=cloud_cover,precipitation,snowfall&timezone=auto&forecast_hours=${this.HOURS}`;
+      + `&hourly=cloud_cover,precipitation,snowfall&timezone=GMT&forecast_hours=${this.HOURS}`;
+    this.loading = true;
+    if (!this.ready) { $msg.textContent = 'Caricamento meteo…'; $msg.classList.remove('hidden'); }
     try {
       const r = await fetch(url);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       let data = await r.json();
       if (!Array.isArray(data)) data = [data];
-      Cache.set('mapgrid', { at: Date.now(), lat: pos.lat, lon: pos.lon, rows: this.ROWS, data });
-      this.setGrid(data);
+      const sw = [b.getSouth(), b.getWest()], ne = [b.getNorth(), b.getEast()];
+      Cache.set('mapgrid', { at: Date.now(), sw, ne, rows: this.ROWS, data });
+      this.setGrid(data, L.latLngBounds(sw, ne));
       $msg.classList.add('hidden');
     } catch (e) {
       const old = Cache.get('mapgrid');
-      if (old && Math.abs(old.lat - pos.lat) < 0.3 && Math.abs(old.lon - pos.lon) < 0.3) {
-        this.setGrid(old.data);
+      if (old && !this.ready) {
+        this.setGrid(old.data, L.latLngBounds(old.sw, old.ne));
         $msg.textContent = '⚠️ Offline: dati salvati';
         setTimeout(() => $msg.classList.add('hidden'), 2000);
-      } else {
+      } else if (!this.ready) {
         $msg.textContent = 'Mappa non disponibile offline';
       }
+    } finally {
+      this.loading = false;
     }
+    // se nel frattempo l'utente si è spostato ancora, ricarica
+    if (this.ready && !this.covers()) setTimeout(() => this.load(), 100);
   },
 
-  setGrid(data) {
-    this.times = data[0].hourly.time;
+  setGrid(data, bounds) {
+    this.gridBounds = bounds;
+    // orari in UTC → convertiti nell'ora locale del dispositivo
+    this.times = data[0].hourly.time.map((t) => new Date(t + ':00Z'));
     const n = this.times.length;
     // grid[ora] = { cc:Float32Array, pr:Float32Array, sn:Float32Array } in ordine riga/colonna
     this.grid = [];
@@ -99,7 +149,7 @@ const MapView = {
       this.grid.push({ cc, pr, sn });
     }
     this.ready = true;
-    this.setHour(0);
+    this.setHour(this.hour); // mantiene l'ora scelta con la rotella
   },
 
   // Interpolazione bilineare della griglia su un canvas piccolo (leggero per l'r1)
@@ -147,19 +197,18 @@ const MapView = {
     }
     ctx.putImageData(img, 0, 0);
     const url = cv.toDataURL();
-    if (this.overlay) this.overlay.setUrl(url);
-    else this.overlay = L.imageOverlay(url, this.bounds, { opacity: 0.85, className: 'wx-layer' }).addTo(this.map);
+    if (this.overlay) { this.overlay.setUrl(url); this.overlay.setBounds(this.gridBounds); }
+    else this.overlay = L.imageOverlay(url, this.gridBounds, { opacity: 0.85, className: 'wx-layer' }).addTo(this.map);
   },
 
   setHour(h) {
     if (!this.ready) return;
     this.hour = Math.max(0, Math.min(this.times.length - 1, h));
     this.draw(this.hour);
-    const t = this.times[this.hour];
+    const d = this.times[this.hour];
     const days = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
-    const d = new Date(t + ':00');
-    const lbl = `${days[d.getDay()]} ${hhmm(t)}`;
-    document.getElementById('map-time').textContent = this.hour === 0 ? `Ora · ${hhmm(t)}` : `${lbl} (+${this.hour}h)`;
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    document.getElementById('map-time').textContent = this.hour === 0 ? `Ora · ${hm}` : `${days[d.getDay()]} ${hm} (+${this.hour}h)`;
     document.getElementById('timeline-fill').style.width = ((this.hour + 1) / this.times.length * 100) + '%';
   },
   next() { this.setHour(this.hour + 1); },

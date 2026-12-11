@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=no">
-<meta name="app-version" content="5">
+<meta name="app-version" content="6">
 <title>Iceland Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=5">
-<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="lib/leaflet.css?v=6">
+<link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -14,7 +14,7 @@
   <!-- Schermata METEO -->
   <section id="screen-meteo" class="screen active">
     <header class="bar">
-      <span id="place" class="place">📍 Localizzazione…</span>
+      <button id="place" class="place">📍 Localizzazione…</button>
       <button id="btn-map" class="chip">Mappa ☁</button>
     </header>
 
@@ -37,6 +37,20 @@
     <footer class="foot" id="foot">—</footer>
   </section>
 
+  <!-- Schermata POSIZIONE -->
+  <section id="screen-loc" class="screen">
+    <header class="bar">
+      <button id="btn-loc-back" class="chip">◀ Meteo</button>
+      <button id="btn-auto" class="chip ghost">📡 Automatica</button>
+    </header>
+    <form id="loc-form" class="loc-form">
+      <input id="loc-input" type="text" placeholder="Cerca città…" autocomplete="off" enterkeyhint="search">
+      <button class="chip" type="submit">Cerca</button>
+    </form>
+    <ul id="loc-results" class="loc-results"></ul>
+    <div id="loc-diag" class="loc-diag"></div>
+  </section>
+
   <!-- Schermata MAPPA -->
   <section id="screen-map" class="screen">
     <div id="map"></div>
@@ -57,10 +71,10 @@
 
 </div>
 
-<script src="lib/leaflet.js?v=5"></script>
-<script src="js/common.js?v=5"></script>
-<script src="js/meteo.js?v=5"></script>
-<script src="js/map.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="lib/leaflet.js?v=6"></script>
+<script src="js/common.js?v=6"></script>
+<script src="js/meteo.js?v=6"></script>
+<script src="js/map.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>
