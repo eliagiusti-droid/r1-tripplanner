@@ -3,7 +3,7 @@
 // La griglia viene interpolata e disegnata su un canvas sovrapposto alla mappa.
 const MapView = {
   HOURS: 24,          // ore di previsione navigabili
-  ROWS: 7, COLS: 9,   // punti della griglia
+  ROWS: 9, COLS: 11,  // punti della griglia (≈ 30 km tra un punto e l'altro)
   SPAN_LAT: 1.3,      // ± gradi di latitudine (≈ 145 km a nord e a sud)
   SPAN_LON: 2.8,      // ricalcolato in init() in base alla latitudine
   map: null, overlay: null, grid: null, hour: 0, times: [], bounds: null, ready: false,
@@ -11,10 +11,17 @@ const MapView = {
   init(pos) {
     if (this.map) return;
     this.map = L.map('map', { zoomControl: false, attributionControl: true });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', {
-      maxZoom: 12, subdomains: 'abcd',
-      attribution: '© OpenStreetMap · © CARTO · Open-Meteo'
-    }).addTo(this.map);
+    // Sfondo: OpenStreetMap (gratuito, senza chiave) scurito via CSS.
+    // Se in futuro si ottiene una chiave CARTO gratuita, metterla in App.CARTO_KEY (common.js).
+    if (App.CARTO_KEY) {
+      L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=${App.CARTO_KEY}`, {
+        maxZoom: 12, attribution: '© OpenStreetMap · © CARTO · Open-Meteo'
+      }).addTo(this.map);
+    } else {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 12, className: 'osm-dark', attribution: '© OpenStreetMap · Open-Meteo'
+      }).addTo(this.map);
+    }
     // Stessa area in km a qualsiasi latitudine: i gradi di longitudine si stringono verso i poli
     const cosLat = Math.max(0.2, Math.cos(pos.lat * Math.PI / 180));
     this.SPAN_LON = Math.min(30, this.SPAN_LAT * 1.15 * (240 / 282) / cosLat);
@@ -44,6 +51,14 @@ const MapView = {
 
   async load(pos) {
     const $msg = document.getElementById('map-msg');
+    // Riusa i dati se hanno meno di 30 minuti (meno richieste a Open-Meteo, apertura immediata)
+    const cached = Cache.get('mapgrid');
+    if (cached && Date.now() - cached.at < 30 * 60 * 1000 && cached.rows === this.ROWS
+        && Math.abs(cached.lat - pos.lat) < 0.1 && Math.abs(cached.lon - pos.lon) < 0.1) {
+      this.setGrid(cached.data);
+      $msg.classList.add('hidden');
+      return;
+    }
     const { lats, lons } = this.points(pos);
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${lats.join(',')}&longitude=${lons.join(',')}`
@@ -53,7 +68,7 @@ const MapView = {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       let data = await r.json();
       if (!Array.isArray(data)) data = [data];
-      Cache.set('mapgrid', { at: Date.now(), lat: pos.lat, lon: pos.lon, data });
+      Cache.set('mapgrid', { at: Date.now(), lat: pos.lat, lon: pos.lon, rows: this.ROWS, data });
       this.setGrid(data);
       $msg.classList.add('hidden');
     } catch (e) {
@@ -89,7 +104,7 @@ const MapView = {
 
   // Interpolazione bilineare della griglia su un canvas piccolo (leggero per l'r1)
   draw(h) {
-    const W = 72, H = 56, g = this.grid[h], R = this.ROWS, C = this.COLS;
+    const W = 120, H = 96, g = this.grid[h], R = this.ROWS, C = this.COLS;
     const cv = this._cv || (this._cv = document.createElement('canvas'));
     cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
@@ -107,19 +122,27 @@ const MapView = {
         const fc = (x / (W - 1)) * (C - 1);
         const k = (y * W + x) * 4;
         const p = lerp(g.pr, fr, fc);
-        const snowShare = p > 0 ? Math.min(1, lerp(g.sn, fr, fc) / 0.7 / p) : 0; // 1 cm neve ≈ 0,7 mm acqua
-        if (p >= 0.1) {
-          const a = Math.min(1, 0.35 + p / 4);
-          if (snowShare > 0.5) { px[k] = 228; px[k + 1] = 143; px[k + 2] = 240; }   // neve: rosa/viola
-          else if (p < 1) { px[k] = 90; px[k + 1] = 160; px[k + 2] = 255; }        // pioggia debole
-          else if (p < 4) { px[k] = 47; px[k + 1] = 123; px[k + 2] = 255; }        // pioggia
-          else { px[k] = 30; px[k + 1] = 60; px[k + 2] = 200; }                    // pioggia forte
-          px[k + 3] = Math.round(a * 255);
-        } else {
-          const cc = lerp(g.cc, fr, fc) / 100;
-          px[k] = 216; px[k + 1] = 222; px[k + 2] = 233;
-          px[k + 3] = Math.round(Math.max(0, cc - 0.15) * 0.8 * 255);
+        const cc = lerp(g.cc, fr, fc) / 100;
+        // base: nuvole grigio chiaro, trasparenza in base alla copertura
+        let r = 216, gg = 222, bb = 233, a = Math.max(0, cc - 0.15) * 0.75;
+        if (p > 0.05) {
+          const snowShare = Math.min(1, lerp(g.sn, fr, fc) / 0.7 / p); // 1 cm neve ≈ 0,7 mm acqua
+          let pr, pg, pb;
+          // pioggia: azzurro → blu → blu scuro in modo continuo (0,5 → 2 → 6 mm/h)
+          const u = p < 2 ? Math.max(0, (p - 0.5) / 1.5) * 0.5 : 0.5 + Math.min(1, (p - 2) / 4) * 0.5;
+          pr = u < .5 ? 90 - 86 * u : 47 - 34 * (u - .5);
+          pg = u < .5 ? 160 - 74 * u : 123 - 126 * (u - .5);
+          pb = u < .5 ? 255 : 255 - 110 * (u - .5);
+          if (snowShare > 0) {                                    // neve: rosa/viola, sfumata
+            const sv = Math.min(1, snowShare * 1.5);
+            pr += (228 - pr) * sv; pg += (143 - pg) * sv; pb += (240 - pb) * sv;
+          }
+          // passaggio graduale nuvole → precipitazione tra 0,05 e 0,5 mm/h
+          const t = Math.min(1, (p - 0.05) / 0.45);
+          r = r + (pr - r) * t; gg = gg + (pg - gg) * t; bb = bb + (pb - bb) * t;
+          a = a + (Math.min(1, 0.45 + p / 4) - a) * t;
         }
+        px[k] = r; px[k + 1] = gg; px[k + 2] = bb; px[k + 3] = Math.round(a * 255);
       }
     }
     ctx.putImageData(img, 0, 0);

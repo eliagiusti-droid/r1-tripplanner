@@ -72,4 +72,7 @@ button { font: inherit; color: inherit; border: 0; background: none; }
 .map-msg.hidden { display: none; }
 .leaflet-control-attribution { font-size: 7px !important; line-height: 1.2; padding: 0 3px !important; background: #ffffffaa !important; }
 .leaflet-control-attribution a { color: #333 !important; }
+/* OpenStreetMap in versione scura */
+.osm-dark { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
+.wx-layer { image-rendering: auto; }
 .me-dot { width: 12px; height: 12px; border-radius: 50%; background: #3ddc97; border: 2px solid #fff; box-shadow: 0 0 6px #000; }

@@ -2,7 +2,10 @@
 const App = {
   onR1: typeof PluginMessageHandler !== 'undefined',
   pos: null,          // { lat, lon, name, source }
-  DEFAULT_POS: { lat: 64.1466, lon: -21.9426, name: 'Reykjavík', source: 'default' }
+  DEFAULT_POS: { lat: 64.1466, lon: -21.9426, name: 'Reykjavík', source: 'default' },
+  // Facoltativa: chiave gratuita da carto.com/basemaps/apikey per lo sfondo scuro CARTO.
+  // Vuota = sfondo OpenStreetMap senza chiave.
+  CARTO_KEY: ''
 };
 
 // Codici meteo WMO usati da Open-Meteo → icona e descrizione
