@@ -177,3 +177,7 @@ button { font: inherit; color: inherit; border: 0; background: none; }
 .screen.from-left { animation: inL .18s ease-out; }
 @keyframes inR { from { transform: translateX(40px); opacity: .3; } to { transform: none; opacity: 1; } }
 @keyframes inL { from { transform: translateX(-40px); opacity: .3; } to { transform: none; opacity: 1; } }
+
+/* Swipe: il browser non deve gestire da solo i gesti su queste aree */
+#screen-aurora, #screen-aurora-b, #screen-aurora-map .map-top, #screen-aurora-map .map-bottom { touch-action: none; }
+.foot-link { font-size: 10px; color: var(--olive); padding: 4px 2px; margin: -4px -2px; }

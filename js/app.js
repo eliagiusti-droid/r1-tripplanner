@@ -100,17 +100,25 @@
   }
   document.querySelectorAll('.pager i[data-page]').forEach((d) =>
     d.addEventListener('click', (e) => { e.stopPropagation(); goAuroraPage(+d.dataset.page); }));
-  // Riconoscimento dello swipe: sulle pagine A e B ovunque; sulla mappa solo sulle barre (sulla mappa si trascina)
+  // Riconoscimento dello swipe: sulle pagine A e B ovunque; sulla mappa solo sulle barre (sulla mappa si trascina).
+  // Sull'r1 (Android) si usano i touch event: con i pointer event il browser annulla il gesto orizzontale.
   function swipeArea(el) {
     let x0 = null, y0 = 0;
-    el.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; });
-    el.addEventListener('pointerup', (e) => {
+    const end = (x, y) => {
       if (x0 === null) return;
-      const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) goAuroraPage(AU_PAGES.indexOf(current) + (dx < 0 ? 1 : -1));
-    });
-    el.addEventListener('pointercancel', () => { x0 = null; });
+      const dx = x - x0, dy = y - y0; x0 = null;
+      if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.3) goAuroraPage(AU_PAGES.indexOf(current) + (dx < 0 ? 1 : -1));
+    };
+    el.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+    el.addEventListener('touchmove', (e) => { if (x0 !== null) e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', (e) => { const t = e.changedTouches[0]; end(t.clientX, t.clientY); });
+    el.addEventListener('touchcancel', () => { x0 = null; });
+    // mouse (prova dal computer)
+    el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { x0 = e.clientX; y0 = e.clientY; } });
+    el.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(e.clientX, e.clientY); });
   }
+  // Testi in basso toccabili ("‹ Riepilogo", "Mappa ›"): alternativa sicura allo swipe
+  document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => goAuroraPage(+b.dataset.goto)));
   swipeArea($('screen-aurora'));
   swipeArea($('screen-aurora-b'));
   document.querySelectorAll('#screen-aurora-map .map-top, #screen-aurora-map .map-bottom').forEach(swipeArea);

@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=no">
-<meta name="app-version" content="10">
+<meta name="app-version" content="11">
 <title>Iceland Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=10">
-<link rel="stylesheet" href="css/app.css?v=10">
+<link rel="stylesheet" href="lib/leaflet.css?v=11">
+<link rel="stylesheet" href="css/app.css?v=11">
 </head>
 <body>
 <div id="app">
@@ -113,7 +113,7 @@
       <div class="au-window" id="au-window">&nbsp;</div>
     </div>
     <div class="au-factors" id="au-factors"></div>
-    <footer class="foot"><span id="au-foot">NOAA · Open-Meteo</span><span>Ora per ora ›</span></footer>
+    <footer class="foot"><span id="au-foot">NOAA · Open-Meteo</span><button class="foot-link" data-goto="1">Ora per ora ›</button></footer>
   </section>
 
   <!-- AURORA · B: ora per ora -->
@@ -132,7 +132,7 @@
       <div class="row" id="aub-hour"></div>
       <div id="aub-detail" class="aub-detail"></div>
     </div>
-    <footer class="foot"><span>‹ Riepilogo</span><span>Rotella: ore</span><span>Mappa ›</span></footer>
+    <footer class="foot"><button class="foot-link" data-goto="0">‹ Riepilogo</button><span>Rotella: ore</span><button class="foot-link" data-goto="2">Mappa ›</button></footer>
   </section>
 
   <!-- AURORA · MAPPA -->
@@ -157,12 +157,12 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=10"></script>
-<script src="js/common.js?v=10"></script>
-<script src="js/astro.js?v=10"></script>
-<script src="js/meteo.js?v=10"></script>
-<script src="js/aurora.js?v=10"></script>
-<script src="js/map.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="lib/leaflet.js?v=11"></script>
+<script src="js/common.js?v=11"></script>
+<script src="js/astro.js?v=11"></script>
+<script src="js/meteo.js?v=11"></script>
+<script src="js/aurora.js?v=11"></script>
+<script src="js/map.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>
