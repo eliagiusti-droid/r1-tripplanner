@@ -4,8 +4,8 @@
 const MapView = {
   HOURS: 24,          // ore di previsione navigabili
   ROWS: 7, COLS: 9,   // punti della griglia
-  SPAN_LAT: 1.3,      // ± gradi attorno alla posizione
-  SPAN_LON: 2.8,
+  SPAN_LAT: 1.3,      // ± gradi di latitudine (≈ 145 km a nord e a sud)
+  SPAN_LON: 2.8,      // ricalcolato in init() in base alla latitudine
   map: null, overlay: null, grid: null, hour: 0, times: [], bounds: null, ready: false,
 
   init(pos) {
@@ -15,6 +15,9 @@ const MapView = {
       maxZoom: 12, subdomains: 'abcd',
       attribution: '© OpenStreetMap · © CARTO · Open-Meteo'
     }).addTo(this.map);
+    // Stessa area in km a qualsiasi latitudine: i gradi di longitudine si stringono verso i poli
+    const cosLat = Math.max(0.2, Math.cos(pos.lat * Math.PI / 180));
+    this.SPAN_LON = Math.min(30, this.SPAN_LAT * 1.15 * (240 / 282) / cosLat);
     const s = pos.lat, w = pos.lon;
     this.bounds = L.latLngBounds([s - this.SPAN_LAT, w - this.SPAN_LON], [s + this.SPAN_LAT, w + this.SPAN_LON]);
     this.map.fitBounds(this.bounds.pad(-0.15));
@@ -31,7 +34,9 @@ const MapView = {
       for (let c = 0; c < this.COLS; c++) {
         // riga 0 = nord
         lats.push((pos.lat + this.SPAN_LAT - (2 * this.SPAN_LAT * r) / (this.ROWS - 1)).toFixed(3));
-        lons.push((pos.lon - this.SPAN_LON + (2 * this.SPAN_LON * c) / (this.COLS - 1)).toFixed(3));
+        let lon = pos.lon - this.SPAN_LON + (2 * this.SPAN_LON * c) / (this.COLS - 1);
+        lon = ((lon + 540) % 360) - 180; // vicino alla linea del cambio di data
+        lons.push(lon.toFixed(3));
       }
     }
     return { lats, lons };

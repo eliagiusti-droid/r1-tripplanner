@@ -35,14 +35,24 @@ const Cache = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 
-// Posizione: ?lat=&lon= nell'URL → GPS → ultima nota → Reykjavík
+// Posizione approssimativa dalla connessione internet (gratuito, senza chiave): funziona ovunque nel mondo
+async function ipPosition() {
+  try {
+    const r = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=it');
+    const j = await r.json();
+    if (typeof j.latitude !== 'number' || typeof j.longitude !== 'number') return null;
+    return { lat: j.latitude, lon: j.longitude, name: j.locality || j.city || '', source: 'ip' };
+  } catch (e) { return null; }
+}
+
+// Posizione: ?lat=&lon= nell'URL → GPS → posizione da rete → ultima nota → Reykjavík
 function getPosition() {
   const q = new URLSearchParams(location.search);
   if (q.get('lat') && q.get('lon')) {
     return Promise.resolve({ lat: +q.get('lat'), lon: +q.get('lon'), name: q.get('name') || '', source: 'url' });
   }
   return new Promise((resolve) => {
-    const fallback = () => resolve(Cache.get('lastPos') || App.DEFAULT_POS);
+    const fallback = async () => resolve((await ipPosition()) || Cache.get('lastPos') || App.DEFAULT_POS);
     if (!navigator.geolocation) return fallback();
     navigator.geolocation.getCurrentPosition(
       (p) => {

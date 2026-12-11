@@ -16,7 +16,7 @@ Hello World della creation. Pagina web statica 240×282 px, nessun build step.
 | Rotella giù / su | ora successiva / precedente | avanti / indietro di un'ora |
 | Tasto laterale | apre la mappa | torna al meteo |
 
-Dati: Open-Meteo (gratuito, senza chiave). Se il GPS non è disponibile si usa l'ultima posizione nota, altrimenti Reykjavík.
+Dati: Open-Meteo (gratuito, senza chiave). Funziona in tutto il mondo. Se il GPS non è disponibile si usa la posizione approssimativa della connessione (📶 ≈), poi l'ultima posizione nota, infine Reykjavík.
 Per provare una località: `index.html?lat=63.42&lon=-19.0`.
 
 ## Pubblicare gratis con GitHub Pages

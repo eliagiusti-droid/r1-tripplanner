@@ -31,7 +31,7 @@
   getPosition().then(async (pos) => {
     App.pos = pos;
     const $place = document.getElementById('place');
-    const label = (n) => (pos.source === 'gps' || pos.source === 'url' ? '📍 ' : '📍 ≈ ') + n;
+    const label = (n) => ({ gps: '📍 ', url: '📍 ', ip: '📶 ≈ ' }[pos.source] || '📍 ≈ ') + n;
     $place.textContent = label(pos.name || `${pos.lat.toFixed(2)}, ${pos.lon.toFixed(2)}`);
     Meteo.load(pos);
     const n = pos.name || await placeName(pos.lat, pos.lon);
