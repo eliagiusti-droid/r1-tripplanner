@@ -1,7 +1,7 @@
 // Navigazione tra schermate e comandi hardware dell'r1
 //
 // HOME (riquadri) → Meteo → Mappa meteo
-//                → Aurora A ▼ Aurora B ▼ Mappa aurora   (la rotella scorre in sequenza)
+//                → Aurora A ⇄ Aurora B ⇄ Mappa aurora   (swipe orizzontale; la rotella scorre solo le ore)
 //                → Posizione
 // ◀ torna alla home · tasto laterale: dalla home apre il riquadro scelto, altrove torna alla home
 (function () {
@@ -73,6 +73,47 @@
       else if (!Aurora.night) $('au-verdict').textContent = 'Dati non disponibili';
     }
   }
+
+  // Pagine Aurora: swipe orizzontale o tocco sui puntini. L'ora scelta resta la stessa tra pagina B e mappa.
+  const AU_PAGES = ['aurora', 'aurora-b', 'aurora-map'];
+  function goAuroraPage(i) {
+    const from = AU_PAGES.indexOf(current);
+    if (from < 0 || i < 0 || i >= AU_PAGES.length || i === from) return;
+    if (from === 1 && i === 2) syncMapToB();
+    if (from === 2 && i === 1) syncBToMap();
+    show(AU_PAGES[i]);
+    const el = $('screen-' + AU_PAGES[i]);
+    el.classList.remove('from-right', 'from-left'); void el.offsetWidth;
+    el.classList.add(i > from ? 'from-right' : 'from-left');
+  }
+  function syncMapToB() {
+    const h = Aurora.hours[Aurora.sel]; if (!h) return;
+    const now = new Date(); now.setMinutes(0, 0, 0);
+    const idx = Math.max(0, Math.round((h.t - now) / 3600e3));
+    if (AuroraMap.ready) AuroraMap.setHour(idx); else AuroraMap.hour = idx;
+  }
+  function syncBToMap() {
+    if (!AuroraMap.ready) return;
+    const t = +AuroraMap.times[AuroraMap.hour];
+    const i = Aurora.hours.findIndex((h) => +h.t === t);
+    if (i >= 0) Aurora.sel = i;
+  }
+  document.querySelectorAll('.pager i[data-page]').forEach((d) =>
+    d.addEventListener('click', (e) => { e.stopPropagation(); goAuroraPage(+d.dataset.page); }));
+  // Riconoscimento dello swipe: sulle pagine A e B ovunque; sulla mappa solo sulle barre (sulla mappa si trascina)
+  function swipeArea(el) {
+    let x0 = null, y0 = 0;
+    el.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; });
+    el.addEventListener('pointerup', (e) => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) goAuroraPage(AU_PAGES.indexOf(current) + (dx < 0 ? 1 : -1));
+    });
+    el.addEventListener('pointercancel', () => { x0 = null; });
+  }
+  swipeArea($('screen-aurora'));
+  swipeArea($('screen-aurora-b'));
+  document.querySelectorAll('#screen-aurora-map .map-top, #screen-aurora-map .map-bottom').forEach(swipeArea);
 
   // ---------- Posizione ----------
   const SOURCE_LABEL = { gps: 'GPS', url: '', manual: '', r1: '≈ r1', ip: '≈ rete', last: 'ultima', default: 'predef.' };
@@ -153,16 +194,16 @@
   });
 
   // ---------- Comandi hardware ----------
-  // Rotella giù = avanti, su = indietro. Nella sezione Aurora scorre A → B (ore) → mappa (ore).
+  // Rotella giù = avanti, su = indietro. Nella sezione Aurora scorre solo le ore.
   function wheel(d) {
     switch (current) {
       case 'home': return Home.move(d);
       case 'meteo': return d > 0 ? Meteo.next() : Meteo.prev();
       case 'map': return MapView.step(d);
       case 'loc': return d > 0 ? Loc.next() : Loc.prev();
-      case 'aurora': if (d > 0) show('aurora-b'); return;
-      case 'aurora-b': if (!Aurora.step(d)) show(d > 0 ? 'aurora-map' : 'aurora'); return;
-      case 'aurora-map': if (!AuroraMap.step(d)) show('aurora-b'); return;
+      case 'aurora': return;                    // il riepilogo non ha ore da scorrere
+      case 'aurora-b': return Aurora.step(d);
+      case 'aurora-map': return AuroraMap.step(d);
     }
   }
   window.addEventListener('scrollDown', () => wheel(1));
@@ -180,6 +221,8 @@
       if (e.key === 'ArrowDown') { e.preventDefault(); window.dispatchEvent(new Event('scrollDown')); }
       if (e.key === 'ArrowUp') { e.preventDefault(); window.dispatchEvent(new Event('scrollUp')); }
       if (e.key === ' ') { e.preventDefault(); window.dispatchEvent(new Event('sideClick')); }
+      if (e.key === 'ArrowRight') goAuroraPage(AU_PAGES.indexOf(current) + 1);
+      if (e.key === 'ArrowLeft') goAuroraPage(AU_PAGES.indexOf(current) - 1);
     });
   }
 

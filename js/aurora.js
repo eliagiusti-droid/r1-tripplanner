@@ -104,8 +104,9 @@ const Aurora = {
     const strength = Math.min(1, 0.45 + kp * 0.12);
     const edge = 66 - 2.1 * kp;        // bordo sud dell'ovale (aurora sopra la testa)
     const horizon = edge - 5;          // più a sud: visibile solo bassa all'orizzonte
+    const pole = Math.max(70, 77 - kp); // bordo nord dell'ovale: oltre (calotta polare) l'aurora è meno frequente
     const m = Math.abs(mlat);
-    if (m >= edge) return strength * (m > edge + 13 ? 0.6 : 1); // molto a nord (calotta polare): meno frequente
+    if (m >= edge) return strength * (m > pole ? 0.6 : 1);
     if (m <= horizon) return 0;
     return strength * (m - horizon) / (edge - horizon);
   },
@@ -221,11 +222,10 @@ const Aurora = {
     $('aub-detail').textContent =
       `Kp ${s.kp.toFixed(1)} · nuvole ${Math.round(s.cloud)}% · ${s.dark < 1 ? 'crepuscolo' : 'buio'} · luna ${s.mAlt > 0 ? Math.round(s.illum * 100) + '%' : 'giù'}`;
   },
-  // Rotella in pagina B: restituisce false ai bordi, così la navigazione passa alla pagina vicina
+  // Rotella in pagina B: scorre le ore della notte (si ferma ai bordi)
   step(d) {
-    const n = this.sel + d;
-    if (n < 0 || n >= this.hours.length) return false;
-    this.sel = n; this.renderB(); return true;
+    const n = Math.max(0, Math.min(this.hours.length - 1, this.sel + d));
+    if (n !== this.sel) { this.sel = n; this.renderB(); }
   }
 };
 

@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=no">
-<meta name="app-version" content="9">
+<meta name="app-version" content="10">
 <title>Iceland Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=9">
-<link rel="stylesheet" href="css/app.css?v=9">
+<link rel="stylesheet" href="lib/leaflet.css?v=10">
+<link rel="stylesheet" href="css/app.css?v=10">
 </head>
 <body>
 <div id="app">
@@ -103,7 +103,7 @@
     <header class="bar">
       <button class="chip ghost back" data-back>◀</button>
       <span class="lbl" id="au-where">Stanotte</span>
-      <span class="pager"><i class="on"></i><i></i><i></i></span>
+      <span class="pager"><i class="on" data-page="0"></i><i data-page="1"></i><i data-page="2"></i></span>
     </header>
     <div class="au-top">
       <div class="row">
@@ -113,7 +113,7 @@
       <div class="au-window" id="au-window">&nbsp;</div>
     </div>
     <div class="au-factors" id="au-factors"></div>
-    <footer class="foot"><span id="au-foot">NOAA · Open-Meteo</span><span>▼ ora per ora</span></footer>
+    <footer class="foot"><span id="au-foot">NOAA · Open-Meteo</span><span>Ora per ora ›</span></footer>
   </section>
 
   <!-- AURORA · B: ora per ora -->
@@ -121,7 +121,7 @@
     <header class="bar">
       <button class="chip ghost back" data-back>◀</button>
       <span class="lbl" id="aub-where">Stanotte</span>
-      <span class="pager"><i></i><i class="on"></i><i></i></span>
+      <span class="pager"><i data-page="0"></i><i class="on" data-page="1"></i><i data-page="2"></i></span>
     </header>
     <div class="row aub-head">
       <div class="aub-title" id="aub-title">—</div>
@@ -132,14 +132,15 @@
       <div class="row" id="aub-hour"></div>
       <div id="aub-detail" class="aub-detail"></div>
     </div>
-    <footer class="foot"><span>Rotella: scegli l'ora</span><span>▼ mappa</span></footer>
+    <footer class="foot"><span>‹ Riepilogo</span><span>Rotella: ore</span><span>Mappa ›</span></footer>
   </section>
 
   <!-- AURORA · MAPPA -->
   <section id="screen-aurora-map" class="screen">
     <div id="au-map" class="leaf"></div>
     <header class="map-top">
-      <button class="chip back" data-back>◀ Home</button>
+      <button class="chip back" data-back>◀</button>
+      <span class="pager map-pager"><i data-page="0"></i><i data-page="1"></i><i class="on" data-page="2"></i></span>
       <span id="au-map-time" class="map-time">--:--</span>
     </header>
     <div class="map-bottom">
@@ -156,12 +157,12 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=9"></script>
-<script src="js/common.js?v=9"></script>
-<script src="js/astro.js?v=9"></script>
-<script src="js/meteo.js?v=9"></script>
-<script src="js/aurora.js?v=9"></script>
-<script src="js/map.js?v=9"></script>
-<script src="js/app.js?v=9"></script>
+<script src="lib/leaflet.js?v=10"></script>
+<script src="js/common.js?v=10"></script>
+<script src="js/astro.js?v=10"></script>
+<script src="js/meteo.js?v=10"></script>
+<script src="js/aurora.js?v=10"></script>
+<script src="js/map.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>

@@ -239,13 +239,7 @@ function createWxMap(opts) {
       $(opts.time).textContent = this.hour === 0 ? `Ora · ${fmtTime(d)}` : `${days[d.getDay()]} ${fmtTime(d)} (+${this.hour}h)`;
       $(opts.fill).style.width = ((this.hour + 1) / this.times.length * 100) + '%';
     },
-    // restituisce false al bordo iniziale (per tornare alla pagina precedente)
-    step(dh) {
-      if (!this.ready) return dh > 0;
-      const n = this.hour + dh;
-      if (n < 0) return false;
-      this.setHour(n); return true;
-    },
+    step(dh) { if (this.ready) this.setHour(this.hour + dh); },
     next() { this.step(1); },
     prev() { this.step(-1); }
   };
