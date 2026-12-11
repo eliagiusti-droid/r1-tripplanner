@@ -8,6 +8,15 @@ const App = {
   CARTO_KEY: ''
 };
 
+// Mostra gli errori JavaScript sullo schermo per 6 secondi (sull'r1 non c'è una console)
+function showError(msg) {
+  const t = document.getElementById('toast'); if (!t) return;
+  t.textContent = '⚠️ ' + msg; t.classList.remove('hidden');
+  clearTimeout(showError._t); showError._t = setTimeout(() => t.classList.add('hidden'), 6000);
+}
+window.addEventListener('error', (e) => showError((e.message || 'errore') + (e.lineno ? ` (${(e.filename || '').split('/').pop()}:${e.lineno})` : '')));
+window.addEventListener('unhandledrejection', (e) => showError(String((e.reason && e.reason.message) || e.reason)));
+
 // Codici meteo WMO usati da Open-Meteo → icona e descrizione
 const WMO = {
   0: ['☀️', 'Sereno'], 1: ['🌤️', 'Prevalentemente sereno'], 2: ['⛅', 'Parzialmente nuvoloso'],
@@ -72,6 +81,20 @@ function gpsPosition(timeout = 10000) {
       { enableHighAccuracy: true, timeout, maximumAge: 5 * 60 * 1000 }
     );
   });
+}
+
+// Continua a cercare il GPS in background per 3 minuti (all'aperto il primo fix può richiedere tempo).
+// Se arriva, onFix viene chiamato una volta sola.
+function watchGps(onFix) {
+  if (!navigator.geolocation || /negato|supportato/.test(App.diag.gps)) return;
+  const id = navigator.geolocation.watchPosition((p) => {
+    navigator.geolocation.clearWatch(id);
+    App.diag.gps = `ok (±${Math.round(p.coords.accuracy)} m)`;
+    onFix({ lat: p.coords.latitude, lon: p.coords.longitude, name: '', source: 'gps' });
+  }, (e) => {
+    App.diag.gps = { 1: 'permesso negato', 2: 'posizione non disponibile', 3: 'tempo scaduto' }[e.code] || 'errore';
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 180000 });
+  setTimeout(() => navigator.geolocation.clearWatch(id), 180000);
 }
 
 // Posizione chiesta all'assistente dell'r1, che conosce la posizione del dispositivo.

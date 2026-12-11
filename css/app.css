@@ -91,3 +91,8 @@ button { font: inherit; color: inherit; border: 0; background: none; }
 .loc-results li small { display: block; color: #8fa6c4; font-size: 10px; }
 .loc-results li.sel { background: #16233a; }
 .loc-diag { font-size: 9.5px; color: #6f86a6; padding: 4px 8px 6px; border-top: 1px solid #1d2b45; line-height: 1.4; }
+
+/* Messaggi di errore a schermo (utili per il debug sull'r1) */
+.toast { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2000; background: #5a1d1d; color: #ffd9d9;
+  font-size: 9.5px; padding: 4px 6px; border-radius: 6px; word-break: break-word; }
+.toast.hidden { display: none; }

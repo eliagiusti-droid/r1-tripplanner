@@ -29,7 +29,8 @@ const MapView = {
       clearTimeout(this._timer);
       this._timer = setTimeout(() => { if (!this.covers()) this.load(); }, 500);
     });
-    this.load();
+    // aspetta che la schermata abbia le sue dimensioni prima di calcolare l'area visibile
+    setTimeout(() => { this.map.invalidateSize(); this.load(); }, 100);
   },
 
   // Ricentra la mappa quando cambia la posizione (GPS o città scelta a mano)
@@ -88,18 +89,20 @@ const MapView = {
     const b = this.targetBounds();
     const key = b.toBBoxString();
     // Riusa i dati salvati se hanno meno di 30 minuti e coprono l'area
-    const cached = Cache.get('mapgrid');
-    if (cached && Date.now() - cached.at < 30 * 60 * 1000 && cached.rows === this.ROWS) {
-      const cb = L.latLngBounds(cached.sw, cached.ne);
-      if (cb.contains(this.map.getBounds())) {
+    // (chiave 'mapgrid2': il formato vecchio 'mapgrid' non è compatibile)
+    try {
+      const cached = Cache.get('mapgrid2');
+      if (cached && cached.sw && cached.ne && Array.isArray(cached.data) && cached.rows === this.ROWS
+          && Date.now() - cached.at < 30 * 60 * 1000) {
+        const cb = L.latLngBounds(cached.sw, cached.ne);
         const area = (x) => (x.getNorth() - x.getSouth()) * (x.getEast() - x.getWest());
-        if (area(this.map.getBounds()) > area(cb) / 6) {
+        if (cb.contains(this.map.getBounds()) && area(this.map.getBounds()) > area(cb) / 6) {
           this.setGrid(cached.data, cb);
           $msg.classList.add('hidden');
           return;
         }
       }
-    }
+    } catch (e) { Cache.set('mapgrid2', null); }
     const { lats, lons } = this.points(b);
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${lats.join(',')}&longitude=${lons.join(',')}`
@@ -112,17 +115,17 @@ const MapView = {
       let data = await r.json();
       if (!Array.isArray(data)) data = [data];
       const sw = [b.getSouth(), b.getWest()], ne = [b.getNorth(), b.getEast()];
-      Cache.set('mapgrid', { at: Date.now(), sw, ne, rows: this.ROWS, data });
+      Cache.set('mapgrid2', { at: Date.now(), sw, ne, rows: this.ROWS, data });
       this.setGrid(data, L.latLngBounds(sw, ne));
       $msg.classList.add('hidden');
     } catch (e) {
-      const old = Cache.get('mapgrid');
-      if (old && !this.ready) {
+      const old = Cache.get('mapgrid2');
+      if (old && old.sw && old.ne && Array.isArray(old.data) && !this.ready) {
         this.setGrid(old.data, L.latLngBounds(old.sw, old.ne));
         $msg.textContent = '⚠️ Offline: dati salvati';
         setTimeout(() => $msg.classList.add('hidden'), 2000);
       } else if (!this.ready) {
-        $msg.textContent = 'Mappa non disponibile offline';
+        $msg.textContent = 'Meteo non disponibile: ' + (e && e.message ? e.message : 'nessuna connessione');
       }
     } finally {
       this.loading = false;

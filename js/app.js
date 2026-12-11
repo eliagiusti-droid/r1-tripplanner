@@ -102,7 +102,13 @@
   }
 
   // ---------- Avvio ----------
-  getPosition().then(setPosition);
+  getPosition().then((pos) => {
+    setPosition(pos);
+    // Se non abbiamo il GPS (e la città non è scelta a mano), continua a provarci in background
+    if (!['gps', 'manual', 'url'].includes(pos.source)) {
+      watchGps((gps) => { if (!Cache.get('manualPos')) { Cache.set('lastPos', gps); setPosition(gps); } });
+    }
+  });
 
   // Aggiorna il meteo ogni 15 minuti
   setInterval(() => { if (App.pos) Meteo.load(App.pos); }, 15 * 60 * 1000);
