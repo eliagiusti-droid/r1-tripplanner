@@ -4,8 +4,20 @@ Hello World della creation. Pagina web statica 240×282 px, nessun build step.
 
 ## File
 
-- `index.html` – la creation (rotella = contatore, tasto laterale = conferma, pulsante = l'r1 parla)
+- `index.html` – l'app: schermata **Meteo** (posizione attuale, prossime 12 ore) e **Mappa** (nuvole e precipitazioni per le prossime 24 ore)
+- `js/` – logica (`meteo.js`, `map.js`, `app.js`, `common.js`), `css/app.css` – stile, `lib/` – Leaflet
+- `hello.html` – il primo Hello World
 - `install.html` – genera il QR code da scansionare con l'r1
+
+## Comandi sull'r1
+
+| Comando | Meteo | Mappa |
+|---|---|---|
+| Rotella giù / su | ora successiva / precedente | avanti / indietro di un'ora |
+| Tasto laterale | apre la mappa | torna al meteo |
+
+Dati: Open-Meteo (gratuito, senza chiave). Se il GPS non è disponibile si usa l'ultima posizione nota, altrimenti Reykjavík.
+Per provare una località: `index.html?lat=63.42&lon=-19.0`.
 
 ## Pubblicare gratis con GitHub Pages
 

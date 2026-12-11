@@ -3,98 +3,63 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=no">
-<title>Iceland Trip – Hello World</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 240px; height: 282px; overflow: hidden;
-    background: #0b1320; color: #e8f1ff;
-    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  #app {
-    width: 240px; height: 282px; padding: 14px 12px;
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    border: 4px solid #3ddc97; border-radius: 6px;
-  }
-  h1 { font-size: 22px; letter-spacing: .5px; }
-  .sub { font-size: 12px; color: #8fa6c4; margin-top: 2px; text-align: center; }
-  .aurora {
-    width: 100%; height: 46px; border-radius: 8px;
-    background: linear-gradient(90deg, #3ddc97, #2bb3c0, #8a5cf6, #3ddc97);
-    background-size: 300% 100%; animation: flow 6s linear infinite; opacity: .85;
-  }
-  @keyframes flow { to { background-position: 300% 0; } }
-  .counter { font-size: 13px; color: #b9c9e0; text-align: center; }
-  .counter b { font-size: 24px; color: #fff; display: block; }
-  .status { font-size: 11px; color: #8fa6c4; text-align: center; min-height: 14px; }
-  button {
-    width: 100%; height: 40px; border: 0; border-radius: 8px;
-    background: #3ddc97; color: #0b1320; font-size: 14px; font-weight: 700;
-  }
-  button:active { transform: scale(.97); }
-</style>
+<title>Iceland Trip</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div id="app">
-  <div>
-    <h1>Hello World 🇮🇸</h1>
-    <p class="sub">Iceland Trip · creation r1</p>
-  </div>
-  <div class="aurora"></div>
-  <div class="counter">Rotella<b id="count">0</b></div>
-  <button id="speak">Saluta con la voce</button>
-  <p class="status" id="status">Premi il tasto laterale</p>
+
+  <!-- Schermata METEO -->
+  <section id="screen-meteo" class="screen active">
+    <header class="bar">
+      <span id="place" class="place">📍 Localizzazione…</span>
+      <button id="btn-map" class="chip">Mappa ☁</button>
+    </header>
+
+    <div id="now" class="now">
+      <div class="now-icon" id="now-icon">…</div>
+      <div class="now-main">
+        <div class="now-temp" id="now-temp">--°</div>
+        <div class="now-desc" id="now-desc">Caricamento</div>
+      </div>
+      <div class="now-side">
+        <div id="now-feel">Perc. --°</div>
+        <div id="now-wind">💨 -- m/s</div>
+        <div id="now-gust">Raff. -- m/s</div>
+      </div>
+    </div>
+
+    <div class="list-head"><span>Ora</span><span></span><span>°C</span><span>mm</span><span>Vento</span></div>
+    <ul id="hours" class="hours"></ul>
+
+    <footer class="foot" id="foot">—</footer>
+  </section>
+
+  <!-- Schermata MAPPA -->
+  <section id="screen-map" class="screen">
+    <div id="map"></div>
+    <header class="map-top">
+      <button id="btn-back" class="chip">◀ Meteo</button>
+      <span id="map-time" class="map-time">--:--</span>
+    </header>
+    <div class="map-bottom">
+      <div class="timeline"><div id="timeline-fill"></div></div>
+      <div class="legend">
+        <span><i class="sw cloud"></i>Nuvole</span>
+        <span><i class="sw rain"></i>Pioggia</span>
+        <span><i class="sw snow"></i>Neve</span>
+      </div>
+    </div>
+    <div id="map-msg" class="map-msg">Caricamento mappa…</div>
+  </section>
+
 </div>
 
-<script>
-  const $count = document.getElementById('count');
-  const $status = document.getElementById('status');
-  const $app = document.getElementById('app');
-  const onR1 = typeof PluginMessageHandler !== 'undefined';
-  let n = 0;
-
-  function setCount(v) { n = v; $count.textContent = n; }
-  function flash(color) {
-    $app.style.borderColor = color;
-    setTimeout(() => { $app.style.borderColor = '#3ddc97'; }, 250);
-  }
-
-  // Rotella dell'r1
-  window.addEventListener('scrollUp', () => { setCount(n + 1); flash('#2bb3c0'); });
-  window.addEventListener('scrollDown', () => { setCount(n - 1); flash('#8a5cf6'); });
-
-  // Tasto laterale (PTT)
-  window.addEventListener('sideClick', () => {
-    $status.textContent = 'Tasto laterale premuto ✔';
-    flash('#ffd166');
-  });
-
-  // Fa parlare l'r1 tramite il suo LLM
-  function speak() {
-    const msg = "Say exactly, in Italian: 'Ciao ragazzi, pronti per l'Islanda!'";
-    if (onR1) {
-      PluginMessageHandler.postMessage(JSON.stringify({
-        message: msg, useLLM: true, wantsR1Response: true
-      }));
-      $status.textContent = 'Sto parlando…';
-    } else {
-      $status.textContent = 'Voce disponibile solo sull\'r1';
-    }
-  }
-  document.getElementById('speak').addEventListener('click', speak);
-
-  // Risposte dal server r1
-  window.onPluginMessage = function () { $status.textContent = 'Fatto ✔'; };
-
-  // Nel browser del computer: frecce = rotella, spazio = tasto laterale
-  if (!onR1) {
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowUp') window.dispatchEvent(new Event('scrollUp'));
-      if (e.key === 'ArrowDown') window.dispatchEvent(new Event('scrollDown'));
-      if (e.key === ' ') { e.preventDefault(); window.dispatchEvent(new Event('sideClick')); }
-    });
-    $status.textContent = 'Browser: ↑ ↓ e spazio simulano l\'r1';
-  }
-</script>
+<script src="lib/leaflet.js"></script>
+<script src="js/common.js"></script>
+<script src="js/meteo.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

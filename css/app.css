@@ -1,0 +1,75 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 240px; height: 282px; overflow: hidden;
+  background: #0b1320; color: #e8f1ff;
+  font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none; user-select: none;
+}
+#app { position: relative; width: 240px; height: 282px; overflow: hidden; }
+.screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+.screen.active { display: flex; }
+
+button { font: inherit; color: inherit; border: 0; background: none; }
+.chip {
+  background: #3ddc97; color: #0b1320; font-weight: 700; font-size: 11px;
+  padding: 5px 8px; border-radius: 12px; white-space: nowrap;
+}
+.chip:active { transform: scale(.95); }
+
+/* ---------- METEO ---------- */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px 4px; }
+.place { font-size: 11px; color: #b9c9e0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.now { display: flex; align-items: center; gap: 6px; padding: 2px 8px 6px; border-bottom: 1px solid #1d2b45; }
+.now-icon { font-size: 34px; width: 40px; text-align: center; }
+.now-main { flex: 1; min-width: 0; }
+.now-temp { font-size: 30px; font-weight: 700; line-height: 1; }
+.now-desc { font-size: 11px; color: #b9c9e0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-side { font-size: 10.5px; color: #b9c9e0; text-align: right; line-height: 1.45; }
+
+.list-head, .hours li {
+  display: grid; grid-template-columns: 38px 24px 30px 36px 1fr; align-items: center; padding: 0 8px;
+}
+.list-head { font-size: 9.5px; color: #6f86a6; padding-top: 4px; padding-bottom: 2px; text-transform: uppercase; }
+.hours { list-style: none; flex: 1; overflow-y: auto; scroll-behavior: smooth; scrollbar-width: none; }
+.hours::-webkit-scrollbar { display: none; }
+.hours li { height: 24px; font-size: 12px; border-bottom: 1px solid #142036; }
+.hours li.sel { background: #16233a; }
+.hours .t { color: #b9c9e0; }
+.hours .i { font-size: 14px; }
+.hours .temp { font-weight: 700; }
+.hours .p { color: #7fb4ff; }
+.hours .p.zero { color: #43546e; }
+.hours .w { text-align: right; }
+.w.warn { color: #ffd166; }
+.w.danger { color: #ff6b6b; font-weight: 700; }
+
+.foot { font-size: 9.5px; color: #6f86a6; padding: 3px 8px 4px; border-top: 1px solid #1d2b45; display: flex; justify-content: space-between; }
+
+/* ---------- MAPPA ---------- */
+#map { position: absolute; inset: 0; background: #1a2333; }
+.map-top {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 1000;
+  display: flex; justify-content: space-between; align-items: center; padding: 6px;
+  background: linear-gradient(#0b1320e6, #0b132000);
+}
+.map-time { font-size: 13px; font-weight: 700; background: #0b1320cc; padding: 3px 7px; border-radius: 10px; }
+.map-bottom {
+  position: absolute; bottom: 14px; left: 0; right: 0; z-index: 1000; padding: 0 8px;
+}
+.timeline { height: 5px; background: #0b1320aa; border-radius: 3px; overflow: hidden; }
+#timeline-fill { height: 100%; width: 0; background: #3ddc97; transition: width .15s; }
+.legend { display: flex; gap: 8px; justify-content: center; font-size: 9.5px; margin-top: 4px;
+  background: #0b1320bb; border-radius: 8px; padding: 2px 6px; width: max-content; margin-left: auto; margin-right: auto; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+.sw.cloud { background: #d8dee9; }
+.sw.rain { background: #2f7bff; }
+.sw.snow { background: #e48ff0; }
+.map-msg {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1001;
+  background: #0b1320dd; padding: 6px 10px; border-radius: 8px; font-size: 11px; text-align: center;
+}
+.map-msg.hidden { display: none; }
+.leaflet-control-attribution { font-size: 7px !important; line-height: 1.2; padding: 0 3px !important; background: #ffffffaa !important; }
+.leaflet-control-attribution a { color: #333 !important; }
+.me-dot { width: 12px; height: 12px; border-radius: 50%; background: #3ddc97; border: 2px solid #fff; box-shadow: 0 0 6px #000; }
