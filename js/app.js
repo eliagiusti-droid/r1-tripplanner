@@ -1,19 +1,78 @@
 // Navigazione tra schermate e comandi hardware dell'r1
+//
+// HOME (riquadri) → Meteo → Mappa meteo
+//                → Aurora A ▼ Aurora B ▼ Mappa aurora   (la rotella scorre in sequenza)
+//                → Posizione
+// ◀ torna alla home · tasto laterale: dalla home apre il riquadro scelto, altrove torna alla home
 (function () {
-  let current = 'meteo';
+  let current = 'home';
+  const $ = (id) => document.getElementById(id);
 
   function show(name) {
     current = name;
     document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
-    document.getElementById('screen-' + name).classList.add('active');
-    if (name === 'map') { MapView.init(App.pos || App.DEFAULT_POS); MapView.show(); }
+    $('screen-' + name).classList.add('active');
+    const pos = App.pos || App.DEFAULT_POS;
+    if (name === 'map') { MapView.init(pos); MapView.show(); }
+    if (name === 'aurora-map') { AuroraMap.init(pos); AuroraMap.show(); }
+    if (name === 'aurora') openAurora();
+    if (name === 'aurora-b') Aurora.renderB();
     if (name === 'loc') Loc.open();
   }
 
-  document.getElementById('btn-map').addEventListener('click', () => show('map'));
-  document.getElementById('btn-back').addEventListener('click', () => show('meteo'));
-  document.getElementById('place').addEventListener('click', () => show('loc'));
-  document.getElementById('btn-loc-back').addEventListener('click', () => show('meteo'));
+  // ---------- Home ----------
+  const Home = {
+    sel: 0,
+    tiles() { return [...document.querySelectorAll('#tiles .tile')]; },
+    render() { this.tiles().forEach((t, i) => t.classList.toggle('sel', i === this.sel)); },
+    move(d) {
+      const t = this.tiles();
+      let i = this.sel;
+      do { i = (i + d + t.length) % t.length; } while (t[i].classList.contains('off') && i !== this.sel);
+      this.sel = i; this.render();
+    },
+    open(i = this.sel) { const go = this.tiles()[i].dataset.go; if (go) show(go); }
+  };
+  Home.tiles().forEach((t, i) => t.addEventListener('click', () => { Home.sel = i; Home.render(); Home.open(i); }));
+
+  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => show('home')));
+  $('btn-map').addEventListener('click', () => show('map'));
+  $('btn-back').addEventListener('click', () => show('meteo'));
+
+  // Riquadro Meteo aggiornato ogni volta che arrivano i dati
+  const meteoRender = Meteo.render.bind(Meteo);
+  Meteo.render = (d, offline) => {
+    meteoRender(d, offline);
+    const [ico, desc] = wmo(d.current.weather_code);
+    $('t-meteo-ico').innerHTML = ico;
+    $('t-meteo').textContent = Math.round(d.current.temperature_2m) + '°';
+    $('t-meteo-sub').textContent = desc + ' · ' + Math.round(d.current.wind_gusts_10m) + ' m/s';
+  };
+
+  // ---------- Aurora ----------
+  function auroraTile() {
+    if (!Aurora.night) return;
+    if (Aurora.night.noDark) { $('t-aurora').textContent = '–'; $('t-aurora-sub').textContent = 'Non fa buio'; return; }
+    const b = Aurora.night.best, [, , cls] = Aurora.verdict(b.score);
+    const word = { good: 'Sì', mid: 'Forse', low: 'Poco prob.', none: 'Stanotte no' }[cls];
+    $('t-aurora').textContent = b.score;
+    $('t-aurora-sub').textContent = word + (b.score >= 30 ? ' · dalle ' + fmtTime(Aurora.night.from) : '');
+    $('t-aurora-sub').className = 'tile-sub' + (cls === 'good' ? ' good' : '');
+  }
+  async function loadAurora(withOvation) {
+    if (!App.pos) return false;
+    try { await Aurora.load(App.pos, withOvation); auroraTile(); return true; }
+    catch (e) { $('t-aurora-sub').textContent = 'Dati non disponibili'; return false; }
+  }
+  async function openAurora() {
+    const fresh = Aurora.night && Aurora.ovation && Date.now() - Aurora.loadedAt < 30 * 60 * 1000 && Aurora.pos === App.pos;
+    if (Aurora.night) Aurora.renderA();
+    if (!fresh) {
+      if (!Aurora.night) $('au-verdict').textContent = 'Caricamento';
+      if (await loadAurora(true)) { Aurora.renderA(); if (current === 'aurora-b') Aurora.renderB(); }
+      else if (!Aurora.night) $('au-verdict').textContent = 'Dati non disponibili';
+    }
+  }
 
   // ---------- Posizione ----------
   const SOURCE_LABEL = { gps: 'GPS', url: '', manual: '', r1: '≈ r1', ip: '≈ rete', last: 'ultima', default: 'predef.' };
@@ -21,18 +80,30 @@
     gps: 'GPS', url: 'indirizzo', manual: 'scelta a mano', r1: 'assistente r1',
     ip: 'connessione internet (approssimativa)', last: 'ultima posizione nota', default: 'predefinita (Reykjavík)'
   };
+  const SOURCE_SHORT = { gps: 'GPS', url: 'Da indirizzo', manual: 'Scelta a mano', r1: 'Da r1 · appross.', ip: 'Da rete · appross.', last: 'Ultima nota', default: 'Predefinita' };
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function paintPlace(pos) {
+    const name = pos.name || `${pos.lat.toFixed(2)}, ${pos.lon.toFixed(2)}`;
+    const tag = SOURCE_LABEL[pos.source] ? `<small>${SOURCE_LABEL[pos.source]}</small>` : '';
+    document.querySelectorAll('.js-place').forEach((e) => { e.innerHTML = esc(name) + tag; });
+    document.querySelectorAll('.js-place-short').forEach((e) => { e.textContent = name; });
+    $('t-loc-sub').textContent = SOURCE_SHORT[pos.source] || '';
+  }
 
   async function setPosition(pos) {
     App.pos = pos;
-    const $place = document.getElementById('place');
-    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const label = (n) => esc(n) + (SOURCE_LABEL[pos.source] ? `<small>${SOURCE_LABEL[pos.source]}</small>` : '');
-    $place.innerHTML = label(pos.name || `${pos.lat.toFixed(2)}, ${pos.lon.toFixed(2)}`);
+    paintPlace(pos);
     Meteo.load(pos);
     MapView.moveTo(pos);
+    AuroraMap.moveTo(pos);
+    loadAurora(current.startsWith('aurora')).then(() => {
+      if (current === 'aurora') Aurora.renderA();
+      if (current === 'aurora-b') Aurora.renderB();
+    });
     if (!pos.name) {
       const n = await placeName(pos.lat, pos.lon);
-      if (n && App.pos === pos) { pos.name = n; $place.innerHTML = label(n); }
+      if (n && App.pos === pos) { pos.name = n; paintPlace(pos); }
     }
   }
 
@@ -40,15 +111,15 @@
     results: [], sel: 0,
     open() {
       const p = App.pos;
-      document.getElementById('loc-diag').innerHTML =
+      $('loc-diag').innerHTML =
         `Fonte attuale: <b>${p ? SOURCE_TEXT[p.source] || p.source : '—'}</b><br>`
         + `GPS: ${App.diag.gps} · r1: ${App.diag.r1} · Rete: ${App.diag.ip}`;
-      document.getElementById('btn-auto').style.display = Cache.get('manualPos') ? '' : 'none';
+      $('btn-auto').style.display = Cache.get('manualPos') ? '' : 'none';
     },
     render() {
-      const $r = document.getElementById('loc-results');
+      const $r = $('loc-results');
       $r.innerHTML = this.results.length
-        ? this.results.map((x, i) => `<li data-i="${i}" class="${i === this.sel ? 'sel' : ''}">${x.name}<small>${x.detail}</small></li>`).join('')
+        ? this.results.map((x, i) => `<li data-i="${i}" class="${i === this.sel ? 'sel' : ''}">${esc(x.name)}<small>${esc(x.detail)}</small></li>`).join('')
         : '<li><small>Nessun risultato</small></li>';
       const s = $r.querySelector('.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
     },
@@ -56,43 +127,53 @@
       const x = this.results[i]; if (!x) return;
       Cache.set('manualPos', x);
       setPosition(x);
-      show('meteo');
+      show('home');
     },
     next() { if (this.results.length) { this.sel = Math.min(this.results.length - 1, this.sel + 1); this.render(); } },
     prev() { if (this.results.length) { this.sel = Math.max(0, this.sel - 1); this.render(); } }
   };
 
-  document.getElementById('loc-form').addEventListener('submit', async (e) => {
+  $('loc-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const $in = document.getElementById('loc-input');
+    const $in = $('loc-input');
     const text = $in.value.trim(); if (!text) return;
     $in.blur();
-    document.getElementById('loc-results').innerHTML = '<li><small>Ricerca…</small></li>';
+    $('loc-results').innerHTML = '<li><small>Ricerca…</small></li>';
     try { Loc.results = await searchPlaces(text); } catch (err) { Loc.results = []; }
     Loc.sel = 0; Loc.render();
   });
-  document.getElementById('loc-results').addEventListener('click', (e) => {
+  $('loc-results').addEventListener('click', (e) => {
     const li = e.target.closest('li[data-i]'); if (li) Loc.choose(+li.dataset.i);
   });
-  document.getElementById('btn-auto').addEventListener('click', async () => {
+  $('btn-auto').addEventListener('click', async () => {
     Cache.set('manualPos', null);
-    show('meteo');
-    document.getElementById('place').textContent = 'Localizzazione…';
+    show('home');
+    document.querySelectorAll('.js-place').forEach((e) => { e.textContent = 'Localizzazione…'; });
     setPosition(await getPosition());
   });
 
   // ---------- Comandi hardware ----------
-  // Rotella: giù = avanti / ora successiva, su = indietro
-  const target = () => ({ map: MapView, loc: Loc }[current] || Meteo);
-  window.addEventListener('scrollDown', () => target().next());
-  window.addEventListener('scrollUp', () => target().prev());
-  // Tasto laterale: Meteo ↔ Mappa; nella ricerca sceglie la città evidenziata
+  // Rotella giù = avanti, su = indietro. Nella sezione Aurora scorre A → B (ore) → mappa (ore).
+  function wheel(d) {
+    switch (current) {
+      case 'home': return Home.move(d);
+      case 'meteo': return d > 0 ? Meteo.next() : Meteo.prev();
+      case 'map': return MapView.step(d);
+      case 'loc': return d > 0 ? Loc.next() : Loc.prev();
+      case 'aurora': if (d > 0) show('aurora-b'); return;
+      case 'aurora-b': if (!Aurora.step(d)) show(d > 0 ? 'aurora-map' : 'aurora'); return;
+      case 'aurora-map': if (!AuroraMap.step(d)) show('aurora-b'); return;
+    }
+  }
+  window.addEventListener('scrollDown', () => wheel(1));
+  window.addEventListener('scrollUp', () => wheel(-1));
   window.addEventListener('sideClick', () => {
-    if (current === 'loc') return Loc.choose(Loc.sel);
-    show(current === 'map' ? 'meteo' : 'map');
+    if (current === 'home') return Home.open();
+    if (current === 'loc' && Loc.results.length) return Loc.choose(Loc.sel);
+    show('home');
   });
 
-  // Nel browser del computer: frecce = rotella, Invio fuori dai campi = tasto laterale
+  // Nel browser del computer: frecce = rotella, spazio = tasto laterale
   if (!App.onR1) {
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT') return;
@@ -111,8 +192,12 @@
     }
   });
 
-  // Aggiorna il meteo ogni 15 minuti
-  setInterval(() => { if (App.pos) Meteo.load(App.pos); }, 15 * 60 * 1000);
+  // Aggiorna meteo e aurora ogni 15 minuti
+  setInterval(() => {
+    if (!App.pos) return;
+    Meteo.load(App.pos);
+    loadAurora(current.startsWith('aurora')).then(() => { if (current === 'aurora') Aurora.renderA(); });
+  }, 15 * 60 * 1000);
 
   // Aggiornamento automatico dell'app: se su GitHub c'è una versione nuova, ricarica
   // con ?v=<nuova> così l'r1 non usa i file vecchi in cache.

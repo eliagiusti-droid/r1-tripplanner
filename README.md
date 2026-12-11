@@ -4,17 +4,35 @@ Hello World della creation. Pagina web statica 240×282 px, nessun build step.
 
 ## File
 
-- `index.html` – l'app: schermata **Meteo** (posizione attuale, prossime 12 ore) e **Mappa** (nuvole e precipitazioni per le prossime 24 ore)
-- `js/` – logica (`meteo.js`, `map.js`, `app.js`, `common.js`), `css/app.css` – stile, `lib/` – Leaflet
-- `hello.html` – il primo Hello World
-- `install.html` – genera il QR code da scansionare con l'r1
+- `index.html` – l'app: **Home** con un riquadro per funzione (Meteo, Aurora, Strade in arrivo, Posizione)
+- `js/meteo.js` – meteo attuale e prossime 12 ore
+- `js/aurora.js` – aurora: dati NOAA (Kp, OVATION), punteggio della notte, pagine A e B
+- `js/astro.js` – sole, luna e latitudine geomagnetica calcolati in locale
+- `js/map.js` – mappe ora per ora (meteo e aurora)
+- `js/app.js` – navigazione e comandi dell'r1 · `js/common.js` – funzioni condivise
+- `css/app.css` – stile (palette #183059 #abb557 #d7816a #694a38 #7c9299) · `lib/` – Leaflet
+- `hello.html` – il primo Hello World · `install.html` – genera il QR code
 
 ## Comandi sull'r1
 
-| Comando | Meteo | Mappa |
+| Schermata | Rotella giù / su | Tasto laterale |
 |---|---|---|
-| Rotella giù / su | ora successiva / precedente | avanti / indietro di un'ora |
-| Tasto laterale | apre la mappa | torna al meteo |
+| Home | riquadro successivo / precedente | apre il riquadro |
+| Meteo | ora successiva / precedente | torna alla home |
+| Mappa meteo | +1 ora / −1 ora | torna alla home |
+| Aurora A (punteggio) | → pagina B | torna alla home |
+| Aurora B (ora per ora) | ora successiva; dopo l'ultima → mappa | torna alla home |
+| Mappa aurora | +1 ora; su dall'ora attuale → pagina B | torna alla home |
+
+Il pulsante ◀ riporta sempre alla home.
+
+## Punteggio aurora (stima)
+
+Punteggio orario = attività × cielo sereno × buio × luna.
+- **Attività**: dal Kp previsto (NOAA) e dalla latitudine geomagnetica; nella prima ora e mezza si usa anche OVATION (NOAA).
+- **Cielo sereno**: copertura nuvolosa Open-Meteo.
+- **Buio**: sole sotto −12° = buio pieno, tra −6° e −12° crepuscolo.
+- **Luna**: la luna alta e piena riduce il punteggio fino al 40%.
 
 Dati: Open-Meteo (gratuito, senza chiave). Funziona in tutto il mondo. Ordine delle fonti di posizione: città scelta a mano (📌) → GPS (📍) → assistente dell'r1 (🐰) → connessione internet (📶 ≈, approssimativa) → ultima nota (🕘) → Reykjavík.
 Tocca il nome della località per cercare una città a mano e vedere la diagnostica del GPS.

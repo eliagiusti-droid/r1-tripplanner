@@ -3,21 +3,51 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=no">
-<meta name="app-version" content="8">
+<meta name="app-version" content="9">
 <title>Iceland Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=8">
-<link rel="stylesheet" href="css/app.css?v=8">
+<link rel="stylesheet" href="lib/leaflet.css?v=9">
+<link rel="stylesheet" href="css/app.css?v=9">
 </head>
 <body>
 <div id="app">
 
-  <!-- Schermata METEO -->
-  <section id="screen-meteo" class="screen active">
+  <!-- HOME -->
+  <section id="screen-home" class="screen active">
+    <header class="home-head">
+      <span class="home-title">Trip</span>
+      <span class="js-place home-place">Localizzazione…</span>
+    </header>
+    <div class="tiles" id="tiles">
+      <button class="tile sel" data-go="meteo">
+        <span class="tile-name">Meteo</span>
+        <span class="tile-big"><span id="t-meteo-ico"></span><span id="t-meteo">--°</span></span>
+        <span class="tile-sub" id="t-meteo-sub">—</span>
+      </button>
+      <button class="tile" data-go="aurora">
+        <span class="tile-name">Aurora</span>
+        <span class="tile-big" id="t-aurora">--</span>
+        <span class="tile-sub" id="t-aurora-sub">—</span>
+      </button>
+      <button class="tile off" data-go="">
+        <span class="tile-name">Strade</span>
+        <span class="tile-big tile-soon">—</span>
+        <span class="tile-sub">In arrivo</span>
+      </button>
+      <button class="tile" data-go="loc">
+        <span class="tile-name">Posizione</span>
+        <span class="tile-big tile-place js-place-short">—</span>
+        <span class="tile-sub" id="t-loc-sub">—</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- METEO -->
+  <section id="screen-meteo" class="screen">
     <header class="bar">
-      <button id="place" class="place">Localizzazione…</button>
+      <button class="chip ghost back" data-back>◀</button>
+      <span class="js-place place">Localizzazione…</span>
       <button id="btn-map" class="chip">Mappa</button>
     </header>
-
     <div id="now" class="now">
       <div class="now-icon" id="now-icon"></div>
       <div class="now-main">
@@ -30,36 +60,20 @@
         <div id="now-gust">Raff. -- m/s</div>
       </div>
     </div>
-
     <div class="list-head"><span>Ora</span><span></span><span>°C</span><span>mm</span><span>Vento</span></div>
     <ul id="hours" class="hours"></ul>
-
     <footer class="foot" id="foot">—</footer>
   </section>
 
-  <!-- Schermata POSIZIONE -->
-  <section id="screen-loc" class="screen">
-    <header class="bar">
-      <button id="btn-loc-back" class="chip">◀ Meteo</button>
-      <button id="btn-auto" class="chip ghost">Automatica</button>
-    </header>
-    <form id="loc-form" class="loc-form">
-      <input id="loc-input" type="text" placeholder="Cerca città…" autocomplete="off" enterkeyhint="search">
-      <button class="chip" type="submit">Cerca</button>
-    </form>
-    <ul id="loc-results" class="loc-results"></ul>
-    <div id="loc-diag" class="loc-diag"></div>
-  </section>
-
-  <!-- Schermata MAPPA -->
+  <!-- METEO · MAPPA -->
   <section id="screen-map" class="screen">
-    <div id="map"></div>
+    <div id="map" class="leaf"></div>
     <header class="map-top">
-      <button id="btn-back" class="chip">◀ Meteo</button>
+      <button class="chip" id="btn-back">◀ Meteo</button>
       <span id="map-time" class="map-time">--:--</span>
     </header>
     <div class="map-bottom">
-      <div class="timeline"><div id="timeline-fill"></div></div>
+      <div class="timeline"><div id="timeline-fill" class="fill"></div></div>
       <div class="legend">
         <span><i class="sw cloud"></i>Nuvole</span>
         <span><i class="sw rain"></i>Pioggia</span>
@@ -70,13 +84,84 @@
     <div id="map-msg" class="map-msg">Caricamento mappa…</div>
   </section>
 
+  <!-- POSIZIONE -->
+  <section id="screen-loc" class="screen">
+    <header class="bar">
+      <button class="chip ghost back" data-back>◀</button>
+      <button id="btn-auto" class="chip ghost">Automatica</button>
+    </header>
+    <form id="loc-form" class="loc-form">
+      <input id="loc-input" type="text" placeholder="Cerca città…" autocomplete="off" enterkeyhint="search">
+      <button class="chip" type="submit">Cerca</button>
+    </form>
+    <ul id="loc-results" class="loc-results"></ul>
+    <div id="loc-diag" class="loc-diag"></div>
+  </section>
+
+  <!-- AURORA · A: riepilogo -->
+  <section id="screen-aurora" class="screen">
+    <header class="bar">
+      <button class="chip ghost back" data-back>◀</button>
+      <span class="lbl" id="au-where">Stanotte</span>
+      <span class="pager"><i class="on"></i><i></i><i></i></span>
+    </header>
+    <div class="au-top">
+      <div class="row">
+        <div class="au-score" id="au-score">--</div>
+        <div class="au-vbox"><div class="au-v" id="au-verdict">Caricamento</div><div class="au-v2" id="au-verdict2"></div></div>
+      </div>
+      <div class="au-window" id="au-window">&nbsp;</div>
+    </div>
+    <div class="au-factors" id="au-factors"></div>
+    <footer class="foot"><span id="au-foot">NOAA · Open-Meteo</span><span>▼ ora per ora</span></footer>
+  </section>
+
+  <!-- AURORA · B: ora per ora -->
+  <section id="screen-aurora-b" class="screen">
+    <header class="bar">
+      <button class="chip ghost back" data-back>◀</button>
+      <span class="lbl" id="aub-where">Stanotte</span>
+      <span class="pager"><i></i><i class="on"></i><i></i></span>
+    </header>
+    <div class="row aub-head">
+      <div class="aub-title" id="aub-title">—</div>
+      <div class="aub-max" id="aub-max"></div>
+    </div>
+    <div id="aub-chart" class="aub-chart"></div>
+    <div class="aub-info">
+      <div class="row" id="aub-hour"></div>
+      <div id="aub-detail" class="aub-detail"></div>
+    </div>
+    <footer class="foot"><span>Rotella: scegli l'ora</span><span>▼ mappa</span></footer>
+  </section>
+
+  <!-- AURORA · MAPPA -->
+  <section id="screen-aurora-map" class="screen">
+    <div id="au-map" class="leaf"></div>
+    <header class="map-top">
+      <button class="chip back" data-back>◀ Home</button>
+      <span id="au-map-time" class="map-time">--:--</span>
+    </header>
+    <div class="map-bottom">
+      <div class="timeline"><div id="au-fill" class="fill"></div></div>
+      <div class="legend">
+        <span><i class="sw rain"></i>Aurora</span>
+        <span><i class="sw cloud"></i>Nuvole</span>
+        <span><i class="sw ring"></i>Più sereno</span>
+      </div>
+    </div>
+    <div id="au-map-msg" class="map-msg">Caricamento…</div>
+  </section>
+
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=8"></script>
-<script src="js/common.js?v=8"></script>
-<script src="js/meteo.js?v=8"></script>
-<script src="js/map.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="lib/leaflet.js?v=9"></script>
+<script src="js/common.js?v=9"></script>
+<script src="js/astro.js?v=9"></script>
+<script src="js/meteo.js?v=9"></script>
+<script src="js/aurora.js?v=9"></script>
+<script src="js/map.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>

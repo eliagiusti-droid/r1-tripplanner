@@ -57,6 +57,7 @@ function windClass(gust) {
 }
 
 function hhmm(iso) { return iso.slice(11, 16); }
+function fmtTime(d) { return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
 // Cache locale (localStorage può non esistere o lanciare eccezioni)
 const Cache = {
