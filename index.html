@@ -2,11 +2,21 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=no">
-<meta name="app-version" content="12">
-<title>Iceland Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=12">
-<link rel="stylesheet" href="css/app.css?v=12">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-version" content="13">
+<meta name="theme-color" content="#183059">
+<meta name="description" content="Meteo, aurora boreale e strade per il viaggio">
+<!-- Installabile come app (Android: "Installa app"; iPhone: Condividi → "Aggiungi alla schermata Home") -->
+<link rel="manifest" href="manifest.webmanifest?v=13">
+<link rel="icon" href="icons/icon-192.png?v=13">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trip">
+<title>Trip</title>
+<link rel="stylesheet" href="lib/leaflet.css?v=13">
+<link rel="stylesheet" href="css/app.css?v=13">
 </head>
 <body>
 <div id="app">
@@ -14,11 +24,12 @@
   <!-- HOME -->
   <section id="screen-home" class="screen active">
     <header class="home-head">
-      <span class="home-title">Trip</span>
-      <span class="js-place home-place">Localizzazione…</span>
+      <div class="eyebrow">Trip</div>
+      <button class="home-place" data-go="loc"><span class="js-place-short">Localizzazione…</span></button>
+      <div class="home-src" id="home-src">&nbsp;</div>
     </header>
     <div class="tiles" id="tiles">
-      <button class="tile sel" data-go="meteo">
+      <button class="tile" data-go="meteo">
         <span class="tile-name">Meteo</span>
         <span class="tile-big"><span id="t-meteo-ico"></span><span id="t-meteo">--°</span></span>
         <span class="tile-sub" id="t-meteo-sub">—</span>
@@ -39,12 +50,13 @@
         <span class="tile-sub" id="t-loc-sub">—</span>
       </button>
     </div>
+    <div id="install-hint" class="install-hint hidden"></div>
   </section>
 
   <!-- METEO -->
   <section id="screen-meteo" class="screen">
     <header class="bar">
-      <button class="chip ghost back" data-back>◀</button>
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
       <span class="js-place place">Localizzazione…</span>
       <button id="btn-map" class="chip">Mappa</button>
     </header>
@@ -66,14 +78,19 @@
   </section>
 
   <!-- METEO · MAPPA -->
-  <section id="screen-map" class="screen">
+  <section id="screen-map" class="screen map-screen">
     <div id="map" class="leaf"></div>
     <header class="map-top">
-      <button class="chip" id="btn-back">◀ Meteo</button>
+      <button class="icon-btn solid" id="btn-back" aria-label="Indietro">‹</button>
       <span id="map-time" class="map-time">--:--</span>
     </header>
     <div class="map-bottom">
-      <div class="timeline"><div id="timeline-fill" class="fill"></div></div>
+      <div class="timebar">
+        <button class="icon-btn solid" data-step="-1" aria-label="Ora precedente">‹</button>
+        <button class="icon-btn solid play" data-play aria-label="Riproduci">▶</button>
+        <input type="range" id="map-slider" class="slider" min="0" max="23" value="0" aria-label="Ora">
+        <button class="icon-btn solid" data-step="1" aria-label="Ora successiva">›</button>
+      </div>
       <div class="legend">
         <span><i class="sw cloud"></i>Nuvole</span>
         <span><i class="sw rain"></i>Pioggia</span>
@@ -87,39 +104,25 @@
   <!-- POSIZIONE -->
   <section id="screen-loc" class="screen">
     <header class="bar">
-      <button class="chip ghost back" data-back>◀</button>
-      <button id="btn-phone" class="chip">Usa il telefono</button>
-      <button id="btn-auto" class="chip ghost">Automatica</button>
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
+      <span class="bar-title">Posizione</span>
+      <span></span>
     </header>
-    <form id="loc-form" class="loc-form">
-      <input id="loc-input" type="text" placeholder="Cerca città…" autocomplete="off" enterkeyhint="search">
-      <button class="chip" type="submit">Cerca</button>
-    </form>
-    <ul id="loc-results" class="loc-results"></ul>
+    <div class="loc-body">
+      <button id="btn-gps" class="btn primary">Usa il GPS del telefono</button>
+      <form id="loc-form" class="loc-form">
+        <input id="loc-input" type="search" placeholder="Oppure cerca una città…" autocomplete="off" enterkeyhint="search">
+        <button class="chip" type="submit">Cerca</button>
+      </form>
+      <ul id="loc-results" class="loc-results"></ul>
+    </div>
     <div id="loc-diag" class="loc-diag"></div>
   </section>
 
-  <!-- COLLEGAMENTO TELEFONO -->
-  <section id="screen-pair" class="screen">
-    <header class="bar">
-      <button class="chip ghost" id="btn-pair-back">◀</button>
-      <span class="lbl">GPS dal telefono</span>
-      <button class="chip ghost hidden" id="btn-unpair">Scollega</button>
-    </header>
-    <div class="pair-body">
-      <div class="pair-qr" id="pair-qr"></div>
-      <div class="pair-text">
-        <div id="pair-title" class="pair-title">Inquadra con il telefono</div>
-        <div id="pair-sub" class="pair-sub">Apri la pagina e tocca<br>«Avvia condivisione»</div>
-      </div>
-    </div>
-    <footer class="foot"><span id="pair-status">In attesa del telefono…</span></footer>
-  </section>
-
   <!-- AURORA · A: riepilogo -->
-  <section id="screen-aurora" class="screen">
+  <section id="screen-aurora" class="screen swipe">
     <header class="bar">
-      <button class="chip ghost back" data-back>◀</button>
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
       <span class="lbl" id="au-where">Stanotte</span>
       <span class="pager"><i class="on" data-page="0"></i><i data-page="1"></i><i data-page="2"></i></span>
     </header>
@@ -135,9 +138,9 @@
   </section>
 
   <!-- AURORA · B: ora per ora -->
-  <section id="screen-aurora-b" class="screen">
+  <section id="screen-aurora-b" class="screen swipe">
     <header class="bar">
-      <button class="chip ghost back" data-back>◀</button>
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
       <span class="lbl" id="aub-where">Stanotte</span>
       <span class="pager"><i data-page="0"></i><i class="on" data-page="1"></i><i data-page="2"></i></span>
     </header>
@@ -147,22 +150,28 @@
     </div>
     <div id="aub-chart" class="aub-chart"></div>
     <div class="aub-info">
-      <div class="row" id="aub-hour"></div>
+      <div class="row aub-hour" id="aub-hour"></div>
       <div id="aub-detail" class="aub-detail"></div>
+      <div class="aub-hint">Tocca una barra per scegliere l'ora</div>
     </div>
-    <footer class="foot"><button class="foot-link" data-goto="0">‹ Riepilogo</button><span>Rotella: ore</span><button class="foot-link" data-goto="2">Mappa ›</button></footer>
+    <footer class="foot"><button class="foot-link" data-goto="0">‹ Riepilogo</button><button class="foot-link" data-goto="2">Mappa ›</button></footer>
   </section>
 
   <!-- AURORA · MAPPA -->
-  <section id="screen-aurora-map" class="screen">
+  <section id="screen-aurora-map" class="screen map-screen">
     <div id="au-map" class="leaf"></div>
     <header class="map-top">
-      <button class="chip back" data-back>◀</button>
+      <button class="icon-btn solid" data-back aria-label="Indietro">‹</button>
       <span class="pager map-pager"><i data-page="0"></i><i data-page="1"></i><i class="on" data-page="2"></i></span>
       <span id="au-map-time" class="map-time">--:--</span>
     </header>
     <div class="map-bottom">
-      <div class="timeline"><div id="au-fill" class="fill"></div></div>
+      <div class="timebar">
+        <button class="icon-btn solid" data-step="-1" aria-label="Ora precedente">‹</button>
+        <button class="icon-btn solid play" data-play aria-label="Riproduci">▶</button>
+        <input type="range" id="au-slider" class="slider" min="0" max="23" value="0" aria-label="Ora">
+        <button class="icon-btn solid" data-step="1" aria-label="Ora successiva">›</button>
+      </div>
       <div class="legend">
         <span><i class="sw rain"></i>Aurora</span>
         <span><i class="sw cloud"></i>Nuvole</span>
@@ -175,14 +184,12 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=12"></script>
-<script src="lib/qrcode.js?v=12"></script>
-<script src="js/relay.js?v=12"></script>
-<script src="js/common.js?v=12"></script>
-<script src="js/astro.js?v=12"></script>
-<script src="js/meteo.js?v=12"></script>
-<script src="js/aurora.js?v=12"></script>
-<script src="js/map.js?v=12"></script>
-<script src="js/app.js?v=12"></script>
+<script src="lib/leaflet.js?v=13"></script>
+<script src="js/common.js?v=13"></script>
+<script src="js/astro.js?v=13"></script>
+<script src="js/meteo.js?v=13"></script>
+<script src="js/aurora.js?v=13"></script>
+<script src="js/map.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>

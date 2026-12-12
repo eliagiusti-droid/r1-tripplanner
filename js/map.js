@@ -10,7 +10,7 @@ function createWxMap(opts) {
   const M = {
     mode: opts.mode, HOURS: 24, ROWS: 9, COLS: 11,
     map: null, overlay: null, marker: null, spot: null, grid: null, gridBounds: null,
-    hour: 0, times: [], ready: false, loading: false, _timer: null,
+    hour: 0, times: [], ready: false, loading: false, _timer: null, _play: null,
     cacheKey: opts.mode === 'aurora' ? 'augrid' : 'mapgrid2',
 
     init(pos) {
@@ -28,7 +28,11 @@ function createWxMap(opts) {
         }).addTo(this.map);
       }
       this.map.setView([pos.lat, pos.lon], opts.zoom || 7);
+      // Griglia orientata come lo schermo: più righe se il telefono è in verticale
+      const sz = this.map.getSize();
+      if (sz.y > sz.x * 1.15) { this.ROWS = 12; this.COLS = 9; }
       this.setMarker(pos);
+      this.bindControls();
       this.map.on('moveend', () => {
         clearTimeout(this._timer);
         this._timer = setTimeout(() => { if (!this.covers()) this.load(); }, 500);
@@ -145,9 +149,10 @@ function createWxMap(opts) {
       this.setHour(this.hour);
     },
 
-    // Interpolazione bilineare della griglia su un canvas piccolo (leggero per l'r1)
+    // Interpolazione bilineare della griglia su un canvas piccolo (leggero anche su telefoni economici)
     draw(h) {
-      const W = 120, H = 96, g = this.grid[h], R = this.ROWS, C = this.COLS, b = this.gridBounds;
+      const sz = this.map.getSize();
+      const W = 120, H = Math.max(60, Math.min(220, Math.round(120 * sz.y / Math.max(1, sz.x)))), g = this.grid[h], R = this.ROWS, C = this.COLS, b = this.gridBounds;
       const cv = this._cv || (this._cv = document.createElement('canvas'));
       cv.width = W; cv.height = H;
       const ctx = cv.getContext('2d');
@@ -237,14 +242,36 @@ function createWxMap(opts) {
       const d = this.times[this.hour];
       const days = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
       $(opts.time).textContent = this.hour === 0 ? `Ora · ${fmtTime(d)}` : `${days[d.getDay()]} ${fmtTime(d)} (+${this.hour}h)`;
-      $(opts.fill).style.width = ((this.hour + 1) / this.times.length * 100) + '%';
+      const sl = $(opts.slider);
+      sl.max = this.times.length - 1; sl.value = this.hour;
+      sl.style.setProperty('--p', (this.hour / Math.max(1, this.times.length - 1) * 100) + '%');
     },
     step(dh) { if (this.ready) this.setHour(this.hour + dh); },
-    next() { this.step(1); },
-    prev() { this.step(-1); }
+
+    // Comandi touch: cursore del tempo, ◀ ▶ e riproduzione automatica
+    bindControls() {
+      const sl = $(opts.slider), root = $(opts.el).parentElement;
+      sl.addEventListener('input', () => { this.stopPlay(); this.setHour(+sl.value); });
+      root.querySelector('[data-step="-1"]').addEventListener('click', () => { this.stopPlay(); this.step(-1); });
+      root.querySelector('[data-step="1"]').addEventListener('click', () => { this.stopPlay(); this.step(1); });
+      root.querySelector('[data-play]').addEventListener('click', () => (this._play ? this.stopPlay() : this.startPlay()));
+    },
+    startPlay() {
+      if (!this.ready) return;
+      if (this.hour >= this.times.length - 1) this.setHour(0);
+      $(opts.el).parentElement.querySelector('[data-play]').classList.add('on');
+      this._play = setInterval(() => {
+        if (this.hour >= this.times.length - 1) return this.stopPlay();
+        this.step(1);
+      }, 700);
+    },
+    stopPlay() {
+      clearInterval(this._play); this._play = null;
+      const b = $(opts.el).parentElement.querySelector('[data-play]'); if (b) b.classList.remove('on');
+    }
   };
   return M;
 }
 
-const MapView = createWxMap({ mode: 'weather', el: 'map', msg: 'map-msg', time: 'map-time', fill: 'timeline-fill', credit: 'Open-Meteo' });
-const AuroraMap = createWxMap({ mode: 'aurora', el: 'au-map', msg: 'au-map-msg', time: 'au-map-time', fill: 'au-fill', credit: 'NOAA · Open-Meteo', zoom: 6 });
+const MapView = createWxMap({ mode: 'weather', el: 'map', msg: 'map-msg', time: 'map-time', slider: 'map-slider', credit: 'Open-Meteo' });
+const AuroraMap = createWxMap({ mode: 'aurora', el: 'au-map', msg: 'au-map-msg', time: 'au-map-time', slider: 'au-slider', credit: 'NOAA · Open-Meteo', zoom: 6 });

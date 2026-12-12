@@ -135,11 +135,18 @@ const Aurora = {
       return { t: c.t, cloud: c.cloud, kp, a, clear, dark, sun, mAlt, illum, moon,
         score: Math.round(100 * a * clear * dark * moon) };
     });
-    // La notte: dalla prima ora buia (sole sotto -6°) fino a quando torna chiaro
-    let i0 = list.findIndex((h) => h.sun <= -6);
-    if (i0 < 0) { this.hours = []; this.night = { noDark: true }; return; }
-    let i1 = i0;
-    while (i1 + 1 < list.length && list[i1 + 1].sun <= -6 && i1 - i0 < 17) i1++;
+    // La notte: dalla prima ora buia (sole sotto -6°) fino a quando torna chiaro.
+    // Se della notte in corso restano meno di 3 ore buie (es. al mattino), si mostra la notte successiva.
+    const runs = [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].sun > -6) continue;
+      let j = i;
+      while (j + 1 < list.length && list[j + 1].sun <= -6 && j - i < 17) j++;
+      runs.push([i, j]); i = j;
+    }
+    if (!runs.length) { this.hours = []; this.night = { noDark: true }; return; }
+    const run = runs.find(([a, b]) => b - a + 1 >= 3) || runs[0];
+    const i0 = run[0], i1 = run[1];
     this.hours = list.slice(i0, i1 + 1);
     this.night = this.summary(pos);
     this.sel = Math.max(0, this.hours.indexOf(this.night.best));
@@ -202,19 +209,23 @@ const Aurora = {
     const h = this.hours;
     $('aub-where').textContent = 'Stanotte · ' + ((App.pos && App.pos.name) || 'qui');
     if (!h.length) { $('aub-chart').innerHTML = ''; $('aub-title').textContent = 'Non fa buio'; return; }
-    const W = 220, H = 92, n = h.length, gap = 3, bw = Math.max(4, (W - gap * (n - 1)) / n);
+    const box = $('aub-chart'), pad = 16;
+    const W = Math.max(200, box.clientWidth - pad * 2), H = 170, n = h.length, gap = 5, bw = Math.max(6, (W - gap * (n - 1)) / n);
     const maxS = Math.max(...h.map((x) => x.score));
     const thr = Math.max(5, maxS * 0.8);
     let svg = '';
     h.forEach((x, i) => {
-      const bh = Math.max(3, (x.score / 100) * (H - 12));
+      const bh = Math.max(4, (x.score / 100) * (H - 16));
       const xx = i * (bw + gap), y = H - bh;
       const on = x.score >= thr && x.score >= 10;
-      svg += `<rect x="${xx.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${on ? 'var(--olive)' : 'var(--line)'}"/>`;
-      if (i === this.sel) svg += `<rect x="${(xx - 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="${(bw + 4).toFixed(1)}" height="${(bh + 5).toFixed(1)}" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.2"/>`;
-      if (i % 3 === 0) svg += `<text x="${xx.toFixed(1)}" y="${H + 11}" font-size="8.5" fill="var(--slate)">${String(x.t.getHours()).padStart(2, '0')}</text>`;
+      // area di tocco a tutta altezza, così è facile scegliere l'ora con il dito
+      svg += `<rect data-i="${i}" x="${(xx - gap / 2).toFixed(1)}" y="0" width="${(bw + gap).toFixed(1)}" height="${H + 18}" fill="transparent"/>`;
+      svg += `<rect x="${xx.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${on ? 'var(--olive)' : 'var(--line)'}" pointer-events="none"/>`;
+      if (i === this.sel) svg += `<rect x="${(xx - 2.5).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="${(bw + 5).toFixed(1)}" height="${(bh + 6).toFixed(1)}" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.5" pointer-events="none"/>`;
+      if (i % 2 === 0) svg += `<text x="${(xx + bw / 2).toFixed(1)}" y="${H + 15}" text-anchor="middle" font-size="11" fill="var(--slate)" pointer-events="none">${String(x.t.getHours()).padStart(2, '0')}</text>`;
     });
-    $('aub-chart').innerHTML = `<svg width="240" height="${H + 14}"><g transform="translate(10,2)">${svg}</g></svg>`;
+    box.innerHTML = `<svg width="${W + pad * 2}" height="${H + 20}"><g transform="translate(${pad},2)">${svg}</g></svg>`;
+    box.onclick = (e) => { const r = e.target.closest('[data-i]'); if (r) { this.sel = +r.dataset.i; this.renderB(); } };
     const s = h[this.sel];
     $('aub-title').textContent = this.verdict(maxS)[0] === 'Vale la pena' ? 'Buone possibilità' : this.verdict(maxS)[0];
     $('aub-max').textContent = maxS + '%';
@@ -222,7 +233,7 @@ const Aurora = {
     $('aub-detail').textContent =
       `Kp ${s.kp.toFixed(1)} · nuvole ${Math.round(s.cloud)}% · ${s.dark < 1 ? 'crepuscolo' : 'buio'} · luna ${s.mAlt > 0 ? Math.round(s.illum * 100) + '%' : 'giù'}`;
   },
-  // Rotella in pagina B: scorre le ore della notte (si ferma ai bordi)
+  // Ora precedente / successiva nella pagina B (si ferma ai bordi)
   step(d) {
     const n = Math.max(0, Math.min(this.hours.length - 1, this.sel + d));
     if (n !== this.sel) { this.sel = n; this.renderB(); }

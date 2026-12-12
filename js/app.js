@@ -1,44 +1,44 @@
-// Navigazione tra schermate e comandi hardware dell'r1
+// Navigazione tra schermate (web app per telefono)
 //
 // HOME (riquadri) → Meteo → Mappa meteo
-//                → Aurora A ⇄ Aurora B ⇄ Mappa aurora   (swipe orizzontale; la rotella scorre solo le ore)
+//                → Aurora: Riepilogo ⇄ Ora per ora ⇄ Mappa   (swipe orizzontale o puntini)
 //                → Posizione
-// ◀ torna alla home · tasto laterale: dalla home apre il riquadro scelto, altrove torna alla home
+// ‹ e il tasto "indietro" del telefono tornano alla schermata precedente.
 (function () {
   let current = 'home';
   const $ = (id) => document.getElementById(id);
+  const PARENT = { map: 'meteo' };
 
-  function show(name) {
+  function show(name, opts = {}) {
+    const prev = current;
     current = name;
     document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
     $('screen-' + name).classList.add('active');
+    // Cronologia del browser: il tasto indietro di Android / lo swipe da bordo su iPhone funzionano
+    // (le tre pagine Aurora si sostituiscono a vicenda: "indietro" da una qualsiasi torna alla home)
+    if (!opts.fromHistory && name !== 'home') {
+      const sameGroup = name.startsWith('aurora') && prev.startsWith('aurora');
+      if (sameGroup) history.replaceState({ s: name }, ''); else history.pushState({ s: name }, '');
+    }
     const pos = App.pos || App.DEFAULT_POS;
     if (name === 'map') { MapView.init(pos); MapView.show(); }
     if (name === 'aurora-map') { AuroraMap.init(pos); AuroraMap.show(); }
     if (name === 'aurora') openAurora();
     if (name === 'aurora-b') Aurora.renderB();
     if (name === 'loc') Loc.open();
-    if (name === 'pair') Pair.open(); else Pair.close();
+    if (name !== 'map') MapView.stopPlay();
+    if (name !== 'aurora-map') AuroraMap.stopPlay();
   }
+  history.replaceState(null, '');
+  window.addEventListener('popstate', (e) => show((e.state && e.state.s) || 'home', { fromHistory: true }));
 
   // ---------- Home ----------
-  const Home = {
-    sel: 0,
-    tiles() { return [...document.querySelectorAll('#tiles .tile')]; },
-    render() { this.tiles().forEach((t, i) => t.classList.toggle('sel', i === this.sel)); },
-    move(d) {
-      const t = this.tiles();
-      let i = this.sel;
-      do { i = (i + d + t.length) % t.length; } while (t[i].classList.contains('off') && i !== this.sel);
-      this.sel = i; this.render();
-    },
-    open(i = this.sel) { const go = this.tiles()[i].dataset.go; if (go) show(go); }
-  };
-  Home.tiles().forEach((t, i) => t.addEventListener('click', () => { Home.sel = i; Home.render(); Home.open(i); }));
-
-  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => show('home')));
+  document.querySelectorAll('[data-go]').forEach((t) => t.addEventListener('click', () => { if (t.dataset.go) show(t.dataset.go); }));
+  // ‹ = come il tasto indietro del telefono
+  function goBack() { if (history.state && history.state.s) history.back(); else show(PARENT[current] || 'home', { fromHistory: true }); }
+  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', goBack));
   $('btn-map').addEventListener('click', () => show('map'));
-  $('btn-back').addEventListener('click', () => show('meteo'));
+  $('btn-back').addEventListener('click', goBack);
 
   // Riquadro Meteo aggiornato ogni volta che arrivano i dati
   const meteoRender = Meteo.render.bind(Meteo);
@@ -55,7 +55,7 @@
     if (!Aurora.night) return;
     if (Aurora.night.noDark) { $('t-aurora').textContent = '–'; $('t-aurora-sub').textContent = 'Non fa buio'; return; }
     const b = Aurora.night.best, [, , cls] = Aurora.verdict(b.score);
-    const word = { good: 'Sì', mid: 'Forse', low: 'Poco prob.', none: 'Stanotte no' }[cls];
+    const word = { good: 'Sì', mid: 'Forse', low: 'Poco probabile', none: 'Stanotte no' }[cls];
     $('t-aurora').textContent = b.score;
     $('t-aurora-sub').textContent = word + (b.score >= 30 ? ' · dalle ' + fmtTime(Aurora.night.from) : '');
     $('t-aurora-sub').className = 'tile-sub' + (cls === 'good' ? ' good' : '');
@@ -75,7 +75,8 @@
     }
   }
 
-  // Pagine Aurora: swipe orizzontale o tocco sui puntini. L'ora scelta resta la stessa tra pagina B e mappa.
+  // Pagine Aurora: swipe orizzontale, tocco sui puntini o sui link in basso.
+  // L'ora scelta resta la stessa tra "Ora per ora" e mappa.
   const AU_PAGES = ['aurora', 'aurora-b', 'aurora-map'];
   function goAuroraPage(i) {
     const from = AU_PAGES.indexOf(current);
@@ -101,36 +102,28 @@
   }
   document.querySelectorAll('.pager i[data-page]').forEach((d) =>
     d.addEventListener('click', (e) => { e.stopPropagation(); goAuroraPage(+d.dataset.page); }));
-  // Riconoscimento dello swipe: sulle pagine A e B ovunque; sulla mappa solo sulle barre (sulla mappa si trascina).
-  // Sull'r1 (Android) si usano i touch event: con i pointer event il browser annulla il gesto orizzontale.
+  document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => goAuroraPage(+b.dataset.goto)));
+  // Swipe: sulle pagine di testo ovunque, sulla mappa solo sulla barra in alto (sulla mappa si trascina)
   function swipeArea(el) {
     let x0 = null, y0 = 0;
-    const end = (x, y) => {
-      if (x0 === null) return;
-      const dx = x - x0, dy = y - y0; x0 = null;
-      if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.3) goAuroraPage(AU_PAGES.indexOf(current) + (dx < 0 ? 1 : -1));
-    };
     el.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
-    el.addEventListener('touchmove', (e) => { if (x0 !== null) e.preventDefault(); }, { passive: false });
-    el.addEventListener('touchend', (e) => { const t = e.changedTouches[0]; end(t.clientX, t.clientY); });
+    el.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) goAuroraPage(AU_PAGES.indexOf(current) + (dx < 0 ? 1 : -1));
+    });
     el.addEventListener('touchcancel', () => { x0 = null; });
-    // mouse (prova dal computer)
-    el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { x0 = e.clientX; y0 = e.clientY; } });
-    el.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(e.clientX, e.clientY); });
   }
-  // Testi in basso toccabili ("‹ Riepilogo", "Mappa ›"): alternativa sicura allo swipe
-  document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => goAuroraPage(+b.dataset.goto)));
   swipeArea($('screen-aurora'));
   swipeArea($('screen-aurora-b'));
-  document.querySelectorAll('#screen-aurora-map .map-top, #screen-aurora-map .map-bottom').forEach(swipeArea);
+  document.querySelectorAll('#screen-aurora-map .map-top').forEach(swipeArea);
 
   // ---------- Posizione ----------
-  const SOURCE_LABEL = { phone: 'telefono', gps: 'GPS', url: '', manual: '', r1: '≈ r1', ip: '≈ rete', last: 'ultima', default: 'predef.' };
+  const SOURCE_LABEL = { gps: 'GPS', url: '', manual: 'scelta a mano', ip: '≈ da rete', last: 'ultima nota', default: 'predefinita' };
   const SOURCE_TEXT = {
-    phone: 'GPS del telefono', gps: 'GPS', url: 'indirizzo', manual: 'scelta a mano', r1: 'assistente r1',
+    gps: 'GPS del telefono', url: 'indirizzo', manual: 'città scelta a mano',
     ip: 'connessione internet (approssimativa)', last: 'ultima posizione nota', default: 'predefinita (Reykjavík)'
   };
-  const SOURCE_SHORT = { phone: 'Telefono', gps: 'GPS', url: 'Da indirizzo', manual: 'Scelta a mano', r1: 'Da r1 · appross.', ip: 'Da rete · appross.', last: 'Ultima nota', default: 'Predefinita' };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function paintPlace(pos) {
@@ -138,12 +131,15 @@
     const tag = SOURCE_LABEL[pos.source] ? `<small>${SOURCE_LABEL[pos.source]}</small>` : '';
     document.querySelectorAll('.js-place').forEach((e) => { e.innerHTML = esc(name) + tag; });
     document.querySelectorAll('.js-place-short').forEach((e) => { e.textContent = name; });
-    $('t-loc-sub').textContent = (SOURCE_SHORT[pos.source] || '') + (pos.source === 'phone' ? ' · ' + agoText(pos.at) : '');
+    const src = pos.source === 'gps' ? `GPS · ±${Math.round(pos.acc || 0)} m` : (SOURCE_TEXT[pos.source] || '');
+    $('home-src').textContent = src.charAt(0).toUpperCase() + src.slice(1);
+    $('t-loc-sub').textContent = pos.source === 'gps' ? 'GPS attivo' : (SOURCE_LABEL[pos.source] || '').replace(/^./, (c) => c.toUpperCase());
   }
 
+  let lastFull = 0;
   async function setPosition(pos) {
     App.pos = pos;
-    if (pos.source === 'phone') lastPhoneId = pos.id;
+    lastFull = Date.now();
     paintPlace(pos);
     Meteo.load(pos);
     MapView.moveTo(pos);
@@ -158,94 +154,45 @@
     }
   }
 
+  // Il GPS aggiorna la posizione mentre ti muovi. Spostamenti piccoli aggiornano solo il punto sulla mappa;
+  // oltre 3 km (o ogni 20 minuti) si ricaricano meteo e aurora.
+  Geo.onFix((g) => {
+    if (Cache.get('manualPos') || new URLSearchParams(location.search).get('lat')) return;
+    const cur = App.pos;
+    if (!cur) return;
+    const km = L.latLng(cur.lat, cur.lon).distanceTo([g.lat, g.lon]) / 1000;
+    if (cur.source !== 'gps' || km > 3 || Date.now() - lastFull > 20 * 60e3) {
+      setPosition(Object.assign({}, g, { name: km < 3 && cur.source === 'gps' ? cur.name : '' }));
+    } else {
+      Object.assign(cur, { lat: g.lat, lon: g.lon, acc: g.acc, at: g.at });
+      if (MapView.map) MapView.setMarker(cur);
+      if (AuroraMap.map) AuroraMap.setMarker(cur);
+      paintPlace(cur);
+    }
+  });
+
   const Loc = {
-    results: [], sel: 0,
+    results: [],
     open() {
       const p = App.pos;
+      const manual = !!Cache.get('manualPos');
       $('loc-diag').innerHTML =
         `Fonte attuale: <b>${p ? SOURCE_TEXT[p.source] || p.source : '—'}</b><br>`
-        + `Telefono: ${App.diag.phone}<br>GPS: ${App.diag.gps} · r1: ${App.diag.r1} · Rete: ${App.diag.ip}`;
-      $('btn-auto').style.display = Cache.get('manualPos') ? '' : 'none';
-      $('btn-phone').textContent = Phone.pairing() && Phone.pairing().linked ? 'Telefono' : 'Usa il telefono';
+        + `GPS: ${App.diag.gps}${App.diag.gps === 'permesso negato' ? ' — consenti la posizione a questo sito nelle impostazioni del browser' : ''}`;
+      $('btn-gps').textContent = manual ? 'Torna al GPS del telefono' : (p && p.source === 'gps' ? 'GPS attivo · aggiorna' : 'Usa il GPS del telefono');
     },
     render() {
-      const $r = $('loc-results');
-      $r.innerHTML = this.results.length
-        ? this.results.map((x, i) => `<li data-i="${i}" class="${i === this.sel ? 'sel' : ''}">${esc(x.name)}<small>${esc(x.detail)}</small></li>`).join('')
+      $('loc-results').innerHTML = this.results.length
+        ? this.results.map((x, i) => `<li data-i="${i}">${esc(x.name)}<small>${esc(x.detail)}</small></li>`).join('')
         : '<li><small>Nessun risultato</small></li>';
-      const s = $r.querySelector('.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
     },
     choose(i) {
       const x = this.results[i]; if (!x) return;
       Cache.set('manualPos', x);
-      // la scelta a mano vale finché il telefono non manda una posizione nuova
-      lastPhoneId = (Cache.get('phonePos') || {}).id || lastPhoneId;
       setPosition(x);
-      show('home');
-    },
-    next() { if (this.results.length) { this.sel = Math.min(this.results.length - 1, this.sel + 1); this.render(); } },
-    prev() { if (this.results.length) { this.sel = Math.max(0, this.sel - 1); this.render(); } }
-  };
-
-  $('btn-phone').addEventListener('click', () => show('pair'));
-  $('btn-pair-back').addEventListener('click', () => show('loc'));
-
-  // ---------- Telefono come GPS ----------
-  const Pair = {
-    timer: null,
-    open() {
-      const p = Phone.ensurePairing();
-      const qr = qrcode(0, 'M');
-      qr.addData(Relay.pairUrl(p.topic, p.key));
-      qr.make();
-      $('pair-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-      this.paint();
-      clearInterval(this.timer);
-      this.timer = setInterval(() => this.check(), 10e3); // controllo più frequente mentre aspetti il collegamento
-      this.check();
-    },
-    close() { clearInterval(this.timer); this.timer = null; },
-    paint() {
-      const p = Phone.pairing(), ph = Cache.get('phonePos');
-      const ok = p && p.linked && ph;
-      $('pair-title').textContent = ok ? 'Telefono collegato' : 'Inquadra con il telefono';
-      $('pair-title').className = 'pair-title' + (ok ? ' ok' : '');
-      $('pair-sub').innerHTML = ok
-        ? `Ultima posizione ${agoText(ph.at)} · ±${Math.round(ph.acc || 0)} m<br>Per cambiare telefono, inquadra di nuovo il QR`
-        : 'Apri la pagina e tocca<br>«Avvia condivisione»';
-      $('pair-status').textContent = ok ? 'La posizione si aggiorna ogni minuto' : 'In attesa del telefono…';
-      $('btn-unpair').classList.toggle('hidden', !(p && p.linked));
-    },
-    async check() { await pollPhone(); this.paint(); }
-  };
-  $('btn-unpair').addEventListener('click', async () => {
-    Phone.unpair();
-    show('pair'); // nuovo QR con un nuovo codice
-    if (App.pos && App.pos.source === 'phone') setPosition(await getPosition());
-  });
-
-  // Ogni minuto: se il telefono ha mandato una posizione nuova, la usiamo.
-  // Spostamenti piccoli aggiornano solo punto e etichetta; oltre 2 km si ricaricano meteo e aurora.
-  let lastPhoneId = null;
-  async function pollPhone() {
-    if (!Phone.pairing()) return;
-    const ph = await Phone.fetch();
-    if (!ph || !Phone.fresh(ph) || ph.id === lastPhoneId) { if (App.pos && App.pos.source === 'phone') paintPlace(App.pos); return; }
-    lastPhoneId = ph.id;
-    const cur = App.pos;
-    const km = cur ? L.latLng(cur.lat, cur.lon).distanceTo([ph.lat, ph.lon]) / 1000 : Infinity;
-    if (cur && cur.source === 'phone' && km < 2) {
-      Object.assign(cur, { lat: ph.lat, lon: ph.lon, acc: ph.acc, at: ph.at, id: ph.id });
-      MapView.setMarker && MapView.map && MapView.setMarker(cur);
-      AuroraMap.setMarker && AuroraMap.map && AuroraMap.setMarker(cur);
-      paintPlace(cur);
-    } else {
-      ph.name = km < 2 && cur ? cur.name : '';
-      setPosition(ph);
+      goBack();
     }
-  }
-  setInterval(pollPhone, 60e3);
-
+  };
   $('loc-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const $in = $('loc-input');
@@ -253,82 +200,75 @@
     $in.blur();
     $('loc-results').innerHTML = '<li><small>Ricerca…</small></li>';
     try { Loc.results = await searchPlaces(text); } catch (err) { Loc.results = []; }
-    Loc.sel = 0; Loc.render();
+    Loc.render();
   });
   $('loc-results').addEventListener('click', (e) => {
     const li = e.target.closest('li[data-i]'); if (li) Loc.choose(+li.dataset.i);
   });
-  $('btn-auto').addEventListener('click', async () => {
+  $('btn-gps').addEventListener('click', async () => {
     Cache.set('manualPos', null);
-    show('home');
-    document.querySelectorAll('.js-place').forEach((e) => { e.textContent = 'Localizzazione…'; });
-    setPosition(await getPosition());
+    $('btn-gps').textContent = 'Ricerca GPS…';
+    Geo.stop(); Geo.last = null; App.diag.gps = 'non provato';
+    const pos = await getPosition();
+    setPosition(pos);
+    if (pos.source === 'gps') goBack(); else Loc.open();
   });
 
-  // ---------- Comandi hardware ----------
-  // Rotella giù = avanti, su = indietro. Nella sezione Aurora scorre solo le ore.
-  function wheel(d) {
-    switch (current) {
-      case 'home': return Home.move(d);
-      case 'meteo': return d > 0 ? Meteo.next() : Meteo.prev();
-      case 'map': return MapView.step(d);
-      case 'loc': return d > 0 ? Loc.next() : Loc.prev();
-      case 'aurora': return;                    // il riepilogo non ha ore da scorrere
-      case 'aurora-b': return Aurora.step(d);
-      case 'aurora-map': return AuroraMap.step(d);
+  // ---------- Installazione come app ----------
+  const Install = {
+    deferred: null,
+    standalone: () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+    show(html) {
+      if (this.standalone() || Cache.get('installHintClosed')) return;
+      const el = $('install-hint');
+      el.innerHTML = html + '<button aria-label="Chiudi">×</button>';
+      el.classList.remove('hidden');
+      el.querySelector('button[aria-label="Chiudi"]').onclick = () => { el.classList.add('hidden'); Cache.set('installHintClosed', true); };
     }
-  }
-  window.addEventListener('scrollDown', () => wheel(1));
-  window.addEventListener('scrollUp', () => wheel(-1));
-  window.addEventListener('sideClick', () => {
-    if (current === 'home') return Home.open();
-    if (current === 'loc' && Loc.results.length) return Loc.choose(Loc.sel);
-    show('home');
+  };
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); Install.deferred = e;
+    Install.show('<span><b>Installa Trip</b> sulla schermata Home per aprirla come un\'app.</span><button class="chip" id="btn-install">Installa</button>');
+    const b = $('btn-install');
+    if (b) b.onclick = async () => { Install.deferred.prompt(); await Install.deferred.userChoice; $('install-hint').classList.add('hidden'); };
   });
-
-  // Nel browser del computer: frecce = rotella, spazio = tasto laterale
-  if (!App.onR1) {
-    window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT') return;
-      if (e.key === 'ArrowDown') { e.preventDefault(); window.dispatchEvent(new Event('scrollDown')); }
-      if (e.key === 'ArrowUp') { e.preventDefault(); window.dispatchEvent(new Event('scrollUp')); }
-      if (e.key === ' ') { e.preventDefault(); window.dispatchEvent(new Event('sideClick')); }
-      if (e.key === 'ArrowRight') goAuroraPage(AU_PAGES.indexOf(current) + 1);
-      if (e.key === 'ArrowLeft') goAuroraPage(AU_PAGES.indexOf(current) - 1);
-    });
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !Install.standalone()) {
+    Install.show('<span>Per installare Trip: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span>');
   }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
   // ---------- Avvio ----------
   getPosition().then((pos) => {
     setPosition(pos);
-    // Se non abbiamo il GPS (e la città non è scelta a mano), continua a provarci in background
-    if (!['gps', 'manual', 'url'].includes(pos.source)) {
-      watchGps((gps) => { if (!Cache.get('manualPos')) { Cache.set('lastPos', gps); setPosition(gps); } });
-    }
+    if (pos.source !== 'manual' && pos.source !== 'url') Geo.start(); // continua a seguire il GPS
   });
 
-  // Aggiorna meteo e aurora ogni 15 minuti
+  // Aggiorna meteo e aurora ogni 15 minuti; al ritorno sull'app riattiva il GPS e controlla gli aggiornamenti
   setInterval(() => {
     if (!App.pos) return;
     Meteo.load(App.pos);
     loadAurora(current.startsWith('aurora')).then(() => { if (current === 'aurora') Aurora.renderA(); });
   }, 15 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    checkUpdate();
+    if (!Cache.get('manualPos') && App.diag.gps !== 'permesso negato') Geo.start();
+    if (App.pos && Date.now() - lastFull > 15 * 60e3) setPosition(App.pos);
+  });
 
-  // Aggiornamento automatico dell'app: se su GitHub c'è una versione nuova, ricarica
-  // con ?v=<nuova> così l'r1 non usa i file vecchi in cache.
+  // Aggiornamento automatico: se su GitHub c'è una versione nuova, ricarica una volta
   async function checkUpdate() {
     try {
       const mine = document.querySelector('meta[name="app-version"]').content;
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
       const latest = String((await r.json()).version);
       const q = new URLSearchParams(location.search);
-      if (latest !== mine && q.get('v') !== latest) { // q.get('v') evita ricariche infinite
+      if (latest !== mine && q.get('v') !== latest) {
         q.set('v', latest);
-        location.replace('index.html?' + q.toString());
+        location.replace(location.pathname + '?' + q.toString());
       }
     } catch (e) { /* offline: si tiene la versione attuale */ }
   }
   checkUpdate();
   setInterval(checkUpdate, 30 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 })();
