@@ -10,6 +10,7 @@ Hello World della creation. Pagina web statica 240×282 px, nessun build step.
 - `js/astro.js` – sole, luna e latitudine geomagnetica calcolati in locale
 - `js/map.js` – mappe ora per ora (meteo e aurora)
 - `js/app.js` – navigazione e comandi dell'r1 · `js/common.js` – funzioni condivise
+- `js/relay.js` – collegamento cifrato telefono → r1 · `gps.html` – pagina da aprire sul telefono
 - `css/app.css` – stile (palette #183059 #abb557 #d7816a #694a38 #7c9299) · `lib/` – Leaflet
 - `hello.html` – il primo Hello World · `install.html` – genera il QR code
 
@@ -25,6 +26,20 @@ Hello World della creation. Pagina web statica 240×282 px, nessun build step.
 | Mappa aurora | +1 ora; su dall'ora attuale → pagina B | torna alla home |
 
 Il pulsante ◀ riporta sempre alla home.
+
+## Posizione: GPS dal telefono
+
+Rabbit non dà accesso al GPS alle creations, quindi la posizione precisa arriva da un telefono:
+
+1. Sull'r1: riquadro **Posizione → Usa il telefono**: compare un QR code.
+2. Inquadra il QR con la fotocamera del telefono e tocca **Avvia condivisione** nella pagina che si apre (`gps.html`).
+3. Tieni la pagina aperta con lo schermo acceso: il telefono invia la posizione al massimo ogni 2 minuti in movimento
+   (se ti sei spostato di oltre 300 m) e ogni 10 minuti da fermo. L'r1 la legge ogni minuto.
+
+La posizione passa da [ntfy.sh](https://ntfy.sh) (servizio gratuito, senza account) **cifrata con AES-GCM**:
+la chiave è solo nel QR code, dopo il `#`, e non viene mai inviata ai server.
+Ordine delle fonti: telefono (se la posizione ha meno di 2 ore) → città scelta a mano → altre fonti.
+Una città scelta a mano resta valida finché il telefono non invia una posizione nuova.
 
 ## Punteggio aurora (stima)
 

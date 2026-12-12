@@ -18,6 +18,7 @@
     if (name === 'aurora') openAurora();
     if (name === 'aurora-b') Aurora.renderB();
     if (name === 'loc') Loc.open();
+    if (name === 'pair') Pair.open(); else Pair.close();
   }
 
   // ---------- Home ----------
@@ -124,12 +125,12 @@
   document.querySelectorAll('#screen-aurora-map .map-top, #screen-aurora-map .map-bottom').forEach(swipeArea);
 
   // ---------- Posizione ----------
-  const SOURCE_LABEL = { gps: 'GPS', url: '', manual: '', r1: '≈ r1', ip: '≈ rete', last: 'ultima', default: 'predef.' };
+  const SOURCE_LABEL = { phone: 'telefono', gps: 'GPS', url: '', manual: '', r1: '≈ r1', ip: '≈ rete', last: 'ultima', default: 'predef.' };
   const SOURCE_TEXT = {
-    gps: 'GPS', url: 'indirizzo', manual: 'scelta a mano', r1: 'assistente r1',
+    phone: 'GPS del telefono', gps: 'GPS', url: 'indirizzo', manual: 'scelta a mano', r1: 'assistente r1',
     ip: 'connessione internet (approssimativa)', last: 'ultima posizione nota', default: 'predefinita (Reykjavík)'
   };
-  const SOURCE_SHORT = { gps: 'GPS', url: 'Da indirizzo', manual: 'Scelta a mano', r1: 'Da r1 · appross.', ip: 'Da rete · appross.', last: 'Ultima nota', default: 'Predefinita' };
+  const SOURCE_SHORT = { phone: 'Telefono', gps: 'GPS', url: 'Da indirizzo', manual: 'Scelta a mano', r1: 'Da r1 · appross.', ip: 'Da rete · appross.', last: 'Ultima nota', default: 'Predefinita' };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function paintPlace(pos) {
@@ -137,11 +138,12 @@
     const tag = SOURCE_LABEL[pos.source] ? `<small>${SOURCE_LABEL[pos.source]}</small>` : '';
     document.querySelectorAll('.js-place').forEach((e) => { e.innerHTML = esc(name) + tag; });
     document.querySelectorAll('.js-place-short').forEach((e) => { e.textContent = name; });
-    $('t-loc-sub').textContent = SOURCE_SHORT[pos.source] || '';
+    $('t-loc-sub').textContent = (SOURCE_SHORT[pos.source] || '') + (pos.source === 'phone' ? ' · ' + agoText(pos.at) : '');
   }
 
   async function setPosition(pos) {
     App.pos = pos;
+    if (pos.source === 'phone') lastPhoneId = pos.id;
     paintPlace(pos);
     Meteo.load(pos);
     MapView.moveTo(pos);
@@ -162,8 +164,9 @@
       const p = App.pos;
       $('loc-diag').innerHTML =
         `Fonte attuale: <b>${p ? SOURCE_TEXT[p.source] || p.source : '—'}</b><br>`
-        + `GPS: ${App.diag.gps} · r1: ${App.diag.r1} · Rete: ${App.diag.ip}`;
+        + `Telefono: ${App.diag.phone}<br>GPS: ${App.diag.gps} · r1: ${App.diag.r1} · Rete: ${App.diag.ip}`;
       $('btn-auto').style.display = Cache.get('manualPos') ? '' : 'none';
+      $('btn-phone').textContent = Phone.pairing() && Phone.pairing().linked ? 'Telefono' : 'Usa il telefono';
     },
     render() {
       const $r = $('loc-results');
@@ -175,12 +178,73 @@
     choose(i) {
       const x = this.results[i]; if (!x) return;
       Cache.set('manualPos', x);
+      // la scelta a mano vale finché il telefono non manda una posizione nuova
+      lastPhoneId = (Cache.get('phonePos') || {}).id || lastPhoneId;
       setPosition(x);
       show('home');
     },
     next() { if (this.results.length) { this.sel = Math.min(this.results.length - 1, this.sel + 1); this.render(); } },
     prev() { if (this.results.length) { this.sel = Math.max(0, this.sel - 1); this.render(); } }
   };
+
+  $('btn-phone').addEventListener('click', () => show('pair'));
+  $('btn-pair-back').addEventListener('click', () => show('loc'));
+
+  // ---------- Telefono come GPS ----------
+  const Pair = {
+    timer: null,
+    open() {
+      const p = Phone.ensurePairing();
+      const qr = qrcode(0, 'M');
+      qr.addData(Relay.pairUrl(p.topic, p.key));
+      qr.make();
+      $('pair-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      this.paint();
+      clearInterval(this.timer);
+      this.timer = setInterval(() => this.check(), 10e3); // controllo più frequente mentre aspetti il collegamento
+      this.check();
+    },
+    close() { clearInterval(this.timer); this.timer = null; },
+    paint() {
+      const p = Phone.pairing(), ph = Cache.get('phonePos');
+      const ok = p && p.linked && ph;
+      $('pair-title').textContent = ok ? 'Telefono collegato' : 'Inquadra con il telefono';
+      $('pair-title').className = 'pair-title' + (ok ? ' ok' : '');
+      $('pair-sub').innerHTML = ok
+        ? `Ultima posizione ${agoText(ph.at)} · ±${Math.round(ph.acc || 0)} m<br>Per cambiare telefono, inquadra di nuovo il QR`
+        : 'Apri la pagina e tocca<br>«Avvia condivisione»';
+      $('pair-status').textContent = ok ? 'La posizione si aggiorna ogni minuto' : 'In attesa del telefono…';
+      $('btn-unpair').classList.toggle('hidden', !(p && p.linked));
+    },
+    async check() { await pollPhone(); this.paint(); }
+  };
+  $('btn-unpair').addEventListener('click', async () => {
+    Phone.unpair();
+    show('pair'); // nuovo QR con un nuovo codice
+    if (App.pos && App.pos.source === 'phone') setPosition(await getPosition());
+  });
+
+  // Ogni minuto: se il telefono ha mandato una posizione nuova, la usiamo.
+  // Spostamenti piccoli aggiornano solo punto e etichetta; oltre 2 km si ricaricano meteo e aurora.
+  let lastPhoneId = null;
+  async function pollPhone() {
+    if (!Phone.pairing()) return;
+    const ph = await Phone.fetch();
+    if (!ph || !Phone.fresh(ph) || ph.id === lastPhoneId) { if (App.pos && App.pos.source === 'phone') paintPlace(App.pos); return; }
+    lastPhoneId = ph.id;
+    const cur = App.pos;
+    const km = cur ? L.latLng(cur.lat, cur.lon).distanceTo([ph.lat, ph.lon]) / 1000 : Infinity;
+    if (cur && cur.source === 'phone' && km < 2) {
+      Object.assign(cur, { lat: ph.lat, lon: ph.lon, acc: ph.acc, at: ph.at, id: ph.id });
+      MapView.setMarker && MapView.map && MapView.setMarker(cur);
+      AuroraMap.setMarker && AuroraMap.map && AuroraMap.setMarker(cur);
+      paintPlace(cur);
+    } else {
+      ph.name = km < 2 && cur ? cur.name : '';
+      setPosition(ph);
+    }
+  }
+  setInterval(pollPhone, 60e3);
 
   $('loc-form').addEventListener('submit', async (e) => {
     e.preventDefault();

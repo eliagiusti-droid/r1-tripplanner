@@ -145,11 +145,50 @@ function r1Position(timeout = 15000) {
   });
 }
 
-// Posizione: ?lat=&lon= nell'URL → città scelta a mano → GPS → r1 → rete → ultima nota → Reykjavík
+// ---------- Telefono come GPS (vedi js/relay.js e gps.html) ----------
+App.diag.phone = 'non collegato';
+const Phone = {
+  PAIR_KEY: 'phonePair',
+  MAX_AGE: 2 * 3600e3,   // oltre 2 ore la posizione del telefono non viene più usata come principale
+  pairing() { return Cache.get(this.PAIR_KEY); },
+  // Crea (una volta sola) il topic e la chiave da mettere nel QR code
+  ensurePairing() {
+    let p = this.pairing();
+    if (!p || !p.topic || !p.key) { p = { topic: Relay.randomTopic(), key: Relay.randomKey(), linked: false }; Cache.set(this.PAIR_KEY, p); }
+    return p;
+  },
+  unpair() { Cache.set(this.PAIR_KEY, null); Cache.set('phonePos', null); App.diag.phone = 'non collegato'; },
+  async fetch() {
+    const p = this.pairing(); if (!p) return null;
+    try {
+      const m = await Relay.latest(p.topic, p.key);
+      if (!m || !isFinite(m.lat) || !isFinite(m.lon)) { App.diag.phone = p.linked ? 'nessun dato recente' : 'in attesa del telefono'; return null; }
+      if (!p.linked) { p.linked = true; Cache.set(this.PAIR_KEY, p); }
+      const pos = { lat: m.lat, lon: m.lon, acc: m.acc, at: m.t || Date.now(), id: m.id, name: '', source: 'phone' };
+      Cache.set('phonePos', pos);
+      App.diag.phone = `ok (±${Math.round(m.acc || 0)} m, ${agoText(pos.at)})`;
+      return pos;
+    } catch (e) {
+      App.diag.phone = 'errore di rete';
+      return Cache.get('phonePos');
+    }
+  },
+  fresh(pos) { return pos && Date.now() - pos.at < this.MAX_AGE; }
+};
+function agoText(t) {
+  const m = Math.round((Date.now() - t) / 60e3);
+  return m < 1 ? 'adesso' : m < 60 ? m + ' min fa' : Math.floor(m / 60) + ' h fa';
+}
+
+// Posizione: ?lat=&lon= → telefono collegato → città scelta a mano → GPS → r1 → rete → ultima nota → Reykjavík
 async function getPosition() {
   const q = new URLSearchParams(location.search);
   if (q.get('lat') && q.get('lon')) {
     return { lat: +q.get('lat'), lon: +q.get('lon'), name: q.get('name') || '', source: 'url' };
+  }
+  if (Phone.pairing()) {
+    const ph = await Phone.fetch();
+    if (Phone.fresh(ph)) return ph;
   }
   const manual = Cache.get('manualPos');
   if (manual) return manual;

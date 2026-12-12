@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=240, initial-scale=1.0, user-scalable=no">
-<meta name="app-version" content="11">
+<meta name="app-version" content="12">
 <title>Iceland Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=11">
-<link rel="stylesheet" href="css/app.css?v=11">
+<link rel="stylesheet" href="lib/leaflet.css?v=12">
+<link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body>
 <div id="app">
@@ -88,6 +88,7 @@
   <section id="screen-loc" class="screen">
     <header class="bar">
       <button class="chip ghost back" data-back>◀</button>
+      <button id="btn-phone" class="chip">Usa il telefono</button>
       <button id="btn-auto" class="chip ghost">Automatica</button>
     </header>
     <form id="loc-form" class="loc-form">
@@ -96,6 +97,23 @@
     </form>
     <ul id="loc-results" class="loc-results"></ul>
     <div id="loc-diag" class="loc-diag"></div>
+  </section>
+
+  <!-- COLLEGAMENTO TELEFONO -->
+  <section id="screen-pair" class="screen">
+    <header class="bar">
+      <button class="chip ghost" id="btn-pair-back">◀</button>
+      <span class="lbl">GPS dal telefono</span>
+      <button class="chip ghost hidden" id="btn-unpair">Scollega</button>
+    </header>
+    <div class="pair-body">
+      <div class="pair-qr" id="pair-qr"></div>
+      <div class="pair-text">
+        <div id="pair-title" class="pair-title">Inquadra con il telefono</div>
+        <div id="pair-sub" class="pair-sub">Apri la pagina e tocca<br>«Avvia condivisione»</div>
+      </div>
+    </div>
+    <footer class="foot"><span id="pair-status">In attesa del telefono…</span></footer>
   </section>
 
   <!-- AURORA · A: riepilogo -->
@@ -157,12 +175,14 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=11"></script>
-<script src="js/common.js?v=11"></script>
-<script src="js/astro.js?v=11"></script>
-<script src="js/meteo.js?v=11"></script>
-<script src="js/aurora.js?v=11"></script>
-<script src="js/map.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="lib/leaflet.js?v=12"></script>
+<script src="lib/qrcode.js?v=12"></script>
+<script src="js/relay.js?v=12"></script>
+<script src="js/common.js?v=12"></script>
+<script src="js/astro.js?v=12"></script>
+<script src="js/meteo.js?v=12"></script>
+<script src="js/aurora.js?v=12"></script>
+<script src="js/map.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>
