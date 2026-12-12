@@ -26,6 +26,7 @@
     if (name === 'aurora') openAurora();
     if (name === 'aurora-b') Aurora.renderB();
     if (name === 'loc') Loc.open();
+    if (name === 'roads') { Roads.init(App.pos); Roads.show(); Roads.refresh(App.pos).then(roadsTile); }
     if (name !== 'map') MapView.stopPlay();
     if (name !== 'aurora-map') AuroraMap.stopPlay();
   }
@@ -118,6 +119,57 @@
   swipeArea($('screen-aurora-b'));
   document.querySelectorAll('#screen-aurora-map .map-top').forEach(swipeArea);
 
+  // ---------- Strade ----------
+  function roadsTile() {
+    if (!Roads.status) return;
+    const p = App.pos, inIce = p && Roads.inIceland(p) && Roads.geo;
+    const c = inIce ? Roads.near(p) : Roads.totals();
+    $('t-roads').textContent = c.closed;
+    $('t-roads').style.color = c.closed ? 'var(--terra)' : '';
+    $('t-roads-sub').textContent = inIce
+      ? (c.closed ? `chiuse · ${c.warn} con neve` : c.warn ? `nessuna chiusa · ${c.warn} con neve` : 'tutte percorribili')
+      : `chiuse in Islanda · ${c.warn} con neve`;
+  }
+  async function loadRoads() { if (await Roads.load()) roadsTile(); else $('t-roads-sub').textContent = 'Dati non disponibili'; }
+
+  // Ricerca di partenza e destinazione (solo Islanda)
+  let roadsField = 'to', roadsTimer = null, roadsList = [];
+  const $rr = $('roads-results');
+  function roadsShowList(items) {
+    roadsList = items;
+    $rr.innerHTML = items.length ? items.map((x, i) => `<li data-i="${i}" class="${x.me ? 'me' : ''}">${escH(x.name)}${x.detail ? `<small>${escH(x.detail)}</small>` : ''}</li>`).join('')
+      : '<li><small>Nessun luogo trovato in Islanda</small></li>';
+    $rr.classList.remove('hidden');
+  }
+  async function roadsSearch() {
+    const el = $('roads-' + roadsField), text = el.value.trim();
+    const me = roadsField === 'from' && App.pos && Roads.inIceland(App.pos) ? [{ me: true, name: 'La mia posizione', lat: App.pos.lat, lon: App.pos.lon }] : [];
+    if (text.length < 2) { if (me.length) roadsShowList(me); else $rr.classList.add('hidden'); return; }
+    let res = [];
+    try { res = await searchPlaces(text, 'IS'); } catch (e) { /* offline */ }
+    roadsShowList(me.concat(res));
+  }
+  ['from', 'to'].forEach((f) => {
+    const el = $('roads-' + f);
+    el.addEventListener('focus', () => { roadsField = f; roadsSearch(); });
+    el.addEventListener('input', () => {
+      roadsField = f;
+      if (!el.value.trim()) { if (f === 'from') Roads.from = null; else Roads.to = null; }
+      clearTimeout(roadsTimer); roadsTimer = setTimeout(roadsSearch, 350);
+    });
+  });
+  $('roads-form').addEventListener('submit', (e) => { e.preventDefault(); roadsSearch(); });
+  $rr.addEventListener('click', (e) => {
+    const li = e.target.closest('li[data-i]'); if (!li) return;
+    const x = roadsList[+li.dataset.i], p = { lat: x.lat, lon: x.lon, name: x.name };
+    $rr.classList.add('hidden');
+    $('roads-' + roadsField).value = x.name; $('roads-' + roadsField).blur();
+    if (roadsField === 'from') { Roads.from = p; if (Roads.to) Roads.go(); else $('roads-to').focus(); }
+    else Roads.setTo(p);
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#roads-results, .roads-form')) $rr.classList.add('hidden'); });
+  $('roads-handle').addEventListener('click', () => Roads.setSheet(!Roads.sheetOpen));
+
   // ---------- Posizione ----------
   const SOURCE_LABEL = { gps: 'GPS', url: '', manual: 'scelta a mano', ip: '≈ da rete', last: 'ultima nota', default: 'predefinita' };
   const SOURCE_TEXT = {
@@ -144,6 +196,7 @@
     Meteo.load(pos);
     MapView.moveTo(pos);
     AuroraMap.moveTo(pos);
+    loadRoads();
     loadAurora(current.startsWith('aurora')).then(() => {
       if (current === 'aurora') Aurora.renderA();
       if (current === 'aurora-b') Aurora.renderB();
@@ -248,6 +301,7 @@
     if (!App.pos) return;
     Meteo.load(App.pos);
     loadAurora(current.startsWith('aurora')).then(() => { if (current === 'aurora') Aurora.renderA(); });
+    Roads.load(true).then(() => { roadsTile(); if (current === 'roads') { Roads.draw(); if (!Roads.result) Roads.renderSheet(App.pos, true); } });
   }, 15 * 60 * 1000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;

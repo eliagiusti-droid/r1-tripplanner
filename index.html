@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="13">
+<meta name="app-version" content="14">
 <meta name="theme-color" content="#183059">
 <meta name="description" content="Meteo, aurora boreale e strade per il viaggio">
 <!-- Installabile come app (Android: "Installa app"; iPhone: Condividi → "Aggiungi alla schermata Home") -->
-<link rel="manifest" href="manifest.webmanifest?v=13">
-<link rel="icon" href="icons/icon-192.png?v=13">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=13">
+<link rel="manifest" href="manifest.webmanifest?v=14">
+<link rel="icon" href="icons/icon-192.png?v=14">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trip">
 <title>Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=13">
-<link rel="stylesheet" href="css/app.css?v=13">
+<link rel="stylesheet" href="lib/leaflet.css?v=14">
+<link rel="stylesheet" href="css/app.css?v=14">
 </head>
 <body>
 <div id="app">
@@ -39,10 +39,10 @@
         <span class="tile-big" id="t-aurora">--</span>
         <span class="tile-sub" id="t-aurora-sub">—</span>
       </button>
-      <button class="tile off" data-go="">
-        <span class="tile-name">Strade</span>
-        <span class="tile-big tile-soon">—</span>
-        <span class="tile-sub">In arrivo</span>
+      <button class="tile" data-go="roads">
+        <span class="tile-name">Strade · Islanda</span>
+        <span class="tile-big" id="t-roads">--</span>
+        <span class="tile-sub" id="t-roads-sub">—</span>
       </button>
       <button class="tile" data-go="loc">
         <span class="tile-name">Posizione</span>
@@ -99,6 +99,24 @@
       </div>
     </div>
     <div id="map-msg" class="map-msg">Caricamento mappa…</div>
+  </section>
+
+  <!-- STRADE -->
+  <section id="screen-roads" class="screen map-screen">
+    <div id="roads-map" class="leaf"></div>
+    <header class="roads-top">
+      <button class="icon-btn solid" data-back aria-label="Indietro">‹</button>
+      <form class="roads-form" id="roads-form" autocomplete="off">
+        <input id="roads-from" type="search" placeholder="Da: la mia posizione" enterkeyhint="search">
+        <input id="roads-to" type="search" placeholder="Dove vuoi andare?" enterkeyhint="search">
+        <button type="submit" hidden></button>
+      </form>
+    </header>
+    <ul id="roads-results" class="roads-results hidden"></ul>
+    <div id="roads-sheet" class="sheet">
+      <button class="sheet-handle" id="roads-handle" aria-label="Apri o chiudi il pannello"><i></i></button>
+      <div class="sheet-body" id="roads-sheet-body"><div class="sheet-title">Caricamento delle strade…</div></div>
+    </div>
   </section>
 
   <!-- POSIZIONE -->
@@ -184,12 +202,13 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=13"></script>
-<script src="js/common.js?v=13"></script>
-<script src="js/astro.js?v=13"></script>
-<script src="js/meteo.js?v=13"></script>
-<script src="js/aurora.js?v=13"></script>
-<script src="js/map.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
+<script src="lib/leaflet.js?v=14"></script>
+<script src="js/common.js?v=14"></script>
+<script src="js/astro.js?v=14"></script>
+<script src="js/meteo.js?v=14"></script>
+<script src="js/aurora.js?v=14"></script>
+<script src="js/map.js?v=14"></script>
+<script src="js/roads.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>

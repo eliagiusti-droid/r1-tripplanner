@@ -18,10 +18,11 @@ L'app si apre anche senza rete, con gli ultimi dati salvati.
 
 | Sezione | Cosa fa |
 |---|---|
-| **Home** | Riquadri Meteo, Aurora, Strade (in arrivo), Posizione |
+| **Home** | Riquadri Meteo, Aurora, Strade, Posizione |
 | **Meteo** | Condizioni attuali e prossime 24 ore; raffiche ≥ 13 m/s in terracotta, ≥ 20 m/s evidenziate |
 | **Mappa meteo** | Nuvole, pioggia e neve per 24 ore: cursore del tempo, ‹ › e ▶ per l'animazione |
 | **Aurora** | Riepilogo → Ora per ora → Mappa (swipe orizzontale o puntini in alto) |
+| **Strade (Islanda)** | Mappa delle condizioni di tutte le strade monitorate; percorso verso una destinazione con lo stato di ogni tratto |
 | **Posizione** | GPS del telefono (predefinito) oppure città cercata a mano |
 
 Il tasto ‹ e il tasto "indietro" del telefono tornano alla schermata precedente.
@@ -31,6 +32,22 @@ Il tasto ‹ e il tasto "indietro" del telefono tornano alla schermata precedent
 GPS del telefono, aggiornato mentre l'app è aperta: spostamenti piccoli aggiornano il punto sulle mappe,
 oltre 3 km (o ogni 20 minuti) si ricaricano meteo e aurora.
 Ordine delle fonti: città scelta a mano → GPS → connessione internet (approssimativa) → ultima nota → Reykjavík.
+
+## Strade (Islanda)
+
+- **Dati:** Vegagerðin (amministrazione stradale islandese, dati aperti CC BY 4.0): stato di ~700 tratti
+  e loro tracciati. Il personale li aggiorna dalle 7 alle 22 da ottobre ad aprile.
+- **Automazione:** `.github/workflows/roads.yml` esegue `tools/roads.py` ogni 15 minuti su GitHub Actions
+  (gratuito) e pubblica `roads-status.json` e `roads-geo.json` nel ramo **data** (sovrascritto ogni volta).
+  L'app li legge da `raw.githubusercontent.com`. Per un aggiornamento immediato: tab *Actions* → *Dati strade* → *Run workflow*.
+- **Stati:** Percorribile · Ghiaccio a chiazze · Neve / scivolosa · Chiusa / impraticabile · Senza informazioni.
+- **Percorso:** calcolato da OSRM (OpenStreetMap, servizio dimostrativo gratuito), con fino a 3 alternative.
+  Il percorso viene campionato ogni 200 m e associato al tratto Vegagerðin più vicino (entro 120 m):
+  se il più breve passa da un tratto chiuso, l'app propone l'alternativa senza chiusure.
+- OSRM non conosce le chiusure e le strade non monitorate (centri abitati, strade locali) non hanno stato:
+  **prima di partire controllare sempre umferdin.is o chiamare il 1777.**
+- GitHub sospende le automazioni programmate dopo 60 giorni senza modifiche al repository:
+  se succede, basta un commit qualsiasi o *Actions → Dati strade → Enable workflow*.
 
 ## Punteggio aurora (stima)
 
@@ -43,13 +60,14 @@ Se della notte in corso restano meno di 3 ore buie (es. al mattino), si mostra l
 
 ## Fonti dati (gratuite)
 
-Open-Meteo (meteo, nuvole, ricerca città) · NOAA SWPC (Kp, OVATION) · OpenStreetMap (sfondo mappe) · BigDataCloud (nome della località).
+Open-Meteo (meteo, nuvole, ricerca città) · NOAA SWPC (Kp, OVATION) · Vegagerðin (strade) · OSRM (percorsi) · OpenStreetMap (sfondo mappe) · BigDataCloud (nome della località).
 
 ## File
 
 - `index.html` – l'app · `css/app.css` – stile (palette #183059 #abb557 #d7816a #694a38 #7c9299)
 - `js/common.js` – funzioni condivise e posizione · `js/meteo.js` – meteo · `js/aurora.js` – aurora
 - `js/astro.js` – sole, luna, latitudine geomagnetica (calcolo locale) · `js/map.js` – mappe ora per ora
+- `js/roads.js` – strade e percorsi · `tools/roads.py` + `.github/workflows/roads.yml` – dati strade ogni 15 minuti
 - `js/app.js` – navigazione, GPS, installazione
 - `manifest.webmanifest`, `sw.js`, `icons/` – installazione come app e funzionamento offline
 - `lib/` – Leaflet

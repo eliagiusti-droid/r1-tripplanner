@@ -138,8 +138,9 @@ async function placeName(lat, lon) {
 }
 
 // Ricerca città (geocoding Open-Meteo, gratuito, senza chiave)
-async function searchPlaces(text) {
-  const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=it&name=' + encodeURIComponent(text));
+async function searchPlaces(text, country) {
+  const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=it&name=' + encodeURIComponent(text)
+    + (country ? '&countryCode=' + country : ''));
   const j = await r.json();
   return (j.results || []).map((x) => ({
     lat: x.latitude, lon: x.longitude, name: x.name,
