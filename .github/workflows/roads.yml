@@ -1,0 +1,47 @@
+# Ogni 15 minuti scarica le condizioni delle strade da Vegagerðin e le pubblica nel ramo "data"
+# (un solo commit, sovrascritto ogni volta: la cronologia di "main" resta pulita).
+# L'app le legge da https://raw.githubusercontent.com/<utente>/<repo>/data/roads-status.json
+name: Dati strade
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/roads.py', '.github/workflows/roads.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: roads-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Recupera i tracciati già pronti (se esistono)
+        run: |
+          mkdir -p out
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            git show FETCH_HEAD:roads-geo.json > out/roads-geo.json 2>/dev/null || rm -f out/roads-geo.json
+          fi
+
+      - name: Scarica e prepara i dati
+        run: python3 tools/roads.py out
+
+      - name: Pubblica nel ramo data
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b data
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Dati strade $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
