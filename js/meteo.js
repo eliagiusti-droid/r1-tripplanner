@@ -5,7 +5,8 @@ const Meteo = {
       + `?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}`
       + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m'
       + '&hourly=temperature_2m,weather_code,precipitation,wind_speed_10m,wind_gusts_10m'
-      + '&wind_speed_unit=ms&timezone=auto&forecast_hours=24';
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max'
+      + '&wind_speed_unit=ms&timezone=auto&forecast_hours=24&forecast_days=6';
   },
 
   async load(pos) {
@@ -54,9 +55,33 @@ const Meteo = {
     $list.innerHTML = html;
     if ($list.firstElementChild) $list.firstElementChild.classList.add('sel'); // l'ora attuale
 
+    this.renderDays(d.daily);
+
     const t = new Date(d._savedAt);
     const age = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
     document.getElementById('foot').innerHTML =
       `<span>${offline ? 'Offline · dati delle ' : 'Aggiornato '}${age}</span><span>Vento/raffiche m/s</span>`;
+  },
+
+  // I 5 giorni successivi (oggi escluso), in una striscia da scorrere in orizzontale
+  renderDays(dd) {
+    const $d = document.getElementById('days');
+    if (!dd || !dd.time || dd.time.length < 2) { $d.classList.add('hidden'); return; }
+    const names = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+    let html = '';
+    for (let i = 1; i < Math.min(dd.time.length, 6); i++) {
+      const day = new Date(dd.time[i] + 'T12:00:00');
+      const p = dd.precipitation_sum[i] ?? 0, g = dd.wind_gusts_10m_max[i] ?? 0;
+      const [ico, desc] = wmo(dd.weather_code[i]);
+      html += `<div class="day">
+        <div class="day-name">${i === 1 ? 'Domani' : names[day.getDay()] + ' ' + day.getDate()}</div>
+        <div class="day-ico" title="${desc}">${ico}</div>
+        <div class="day-desc">${desc}</div>
+        <div class="day-t"><b>${Math.round(dd.temperature_2m_max[i])}°</b><span>${Math.round(dd.temperature_2m_min[i])}°</span></div>
+        <div class="day-x"><span class="${p < 0.1 ? 'zero' : ''}">${p < 0.1 ? 'Niente pioggia' : p.toFixed(1) + ' mm'}</span><span class="w ${windClass(g)}">Raffiche ${Math.round(g)} m/s</span></div>
+      </div>`;
+    }
+    $d.innerHTML = `<div class="days-head">Prossimi 5 giorni</div><div class="days-row">${html}</div>`;
+    $d.classList.remove('hidden');
   }
 };

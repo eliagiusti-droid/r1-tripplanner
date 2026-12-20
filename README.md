@@ -19,7 +19,7 @@ L'app si apre anche senza rete, con gli ultimi dati salvati.
 | Sezione | Cosa fa |
 |---|---|
 | **Home** | Riquadri Meteo, Aurora, Strade, Posizione |
-| **Meteo** | Condizioni attuali e prossime 24 ore; raffiche ≥ 13 m/s in terracotta, ≥ 20 m/s evidenziate |
+| **Meteo** | Condizioni attuali, prossime 24 ore e i 5 giorni successivi (striscia da scorrere in orizzontale); raffiche ≥ 13 m/s in terracotta, ≥ 20 m/s evidenziate |
 | **Mappa meteo** | Nuvole, pioggia e neve per 24 ore: cursore del tempo, ‹ › e ▶ per l'animazione |
 | **Aurora** | Riepilogo → Ora per ora → Mappa → Spot (swipe orizzontale o puntini in alto) |
 | **Strade (Islanda)** | Mappa delle condizioni di tutte le strade monitorate; percorso verso una destinazione con lo stato di ogni tratto |
