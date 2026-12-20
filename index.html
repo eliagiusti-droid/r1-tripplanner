@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="14">
+<meta name="app-version" content="15">
 <meta name="theme-color" content="#183059">
 <meta name="description" content="Meteo, aurora boreale e strade per il viaggio">
 <!-- Installabile come app (Android: "Installa app"; iPhone: Condividi → "Aggiungi alla schermata Home") -->
-<link rel="manifest" href="manifest.webmanifest?v=14">
-<link rel="icon" href="icons/icon-192.png?v=14">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=14">
+<link rel="manifest" href="manifest.webmanifest?v=15">
+<link rel="icon" href="icons/icon-192.png?v=15">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=15">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trip">
 <title>Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=14">
-<link rel="stylesheet" href="css/app.css?v=14">
+<link rel="stylesheet" href="lib/leaflet.css?v=15">
+<link rel="stylesheet" href="css/app.css?v=15">
 </head>
 <body>
 <div id="app">
@@ -142,7 +142,7 @@
     <header class="bar">
       <button class="icon-btn" data-back aria-label="Indietro">‹</button>
       <span class="lbl" id="au-where">Stanotte</span>
-      <span class="pager"><i class="on" data-page="0"></i><i data-page="1"></i><i data-page="2"></i></span>
+      <span class="pager"><i class="on" data-page="0"></i><i data-page="1"></i><i data-page="2"></i><i data-page="3"></i></span>
     </header>
     <div class="au-top">
       <div class="row">
@@ -152,6 +152,7 @@
       <div class="au-window" id="au-window">&nbsp;</div>
     </div>
     <div class="au-factors" id="au-factors"></div>
+    <div class="au-links"><button class="chip ghost-chip" data-goto="3">Spot fotografici vicino a Reykjavík ›</button></div>
     <footer class="foot"><span id="au-foot">NOAA · Open-Meteo</span><button class="foot-link" data-goto="1">Ora per ora ›</button></footer>
   </section>
 
@@ -160,7 +161,7 @@
     <header class="bar">
       <button class="icon-btn" data-back aria-label="Indietro">‹</button>
       <span class="lbl" id="aub-where">Stanotte</span>
-      <span class="pager"><i data-page="0"></i><i class="on" data-page="1"></i><i data-page="2"></i></span>
+      <span class="pager"><i data-page="0"></i><i class="on" data-page="1"></i><i data-page="2"></i><i data-page="3"></i></span>
     </header>
     <div class="row aub-head">
       <div class="aub-title" id="aub-title">—</div>
@@ -180,7 +181,7 @@
     <div id="au-map" class="leaf"></div>
     <header class="map-top">
       <button class="icon-btn solid" data-back aria-label="Indietro">‹</button>
-      <span class="pager map-pager"><i data-page="0"></i><i data-page="1"></i><i class="on" data-page="2"></i></span>
+      <span class="pager map-pager"><i data-page="0"></i><i data-page="1"></i><i class="on" data-page="2"></i><i data-page="3"></i></span>
       <span id="au-map-time" class="map-time">--:--</span>
     </header>
     <div class="map-bottom">
@@ -199,16 +200,35 @@
     <div id="au-map-msg" class="map-msg">Caricamento…</div>
   </section>
 
+  <!-- AURORA · SPOT fotografici -->
+  <section id="screen-aurora-spots" class="screen">
+    <header class="bar swipe-bar">
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
+      <span class="lbl">Spot · stanotte</span>
+      <span class="pager"><i data-page="0"></i><i data-page="1"></i><i data-page="2"></i><i class="on" data-page="3"></i></span>
+    </header>
+    <div id="spots-map" class="spots-map"></div>
+    <div class="spots-legend">
+      <span><i class="sw" style="background:#abb557"></i>Ottime</span>
+      <span><i class="sw" style="background:#f2efe9"></i>Discrete</span>
+      <span><i class="sw" style="background:#d7816a"></i>Scarse</span>
+      <span><i class="sw" style="background:#7c9299"></i>Quasi nulle</span>
+    </div>
+    <div id="spots-table" class="spots-wrap swipe"></div>
+    <footer class="foot"><span id="spots-foot">Caricamento…</span><button class="foot-link" data-goto="2">‹ Mappa</button></footer>
+  </section>
+
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=14"></script>
-<script src="js/common.js?v=14"></script>
-<script src="js/astro.js?v=14"></script>
-<script src="js/meteo.js?v=14"></script>
-<script src="js/aurora.js?v=14"></script>
-<script src="js/map.js?v=14"></script>
-<script src="js/roads.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="lib/leaflet.js?v=15"></script>
+<script src="js/common.js?v=15"></script>
+<script src="js/astro.js?v=15"></script>
+<script src="js/meteo.js?v=15"></script>
+<script src="js/aurora.js?v=15"></script>
+<script src="js/map.js?v=15"></script>
+<script src="js/roads.js?v=15"></script>
+<script src="js/spots.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

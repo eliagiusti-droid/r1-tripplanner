@@ -123,20 +123,19 @@ const Aurora = {
   darkness(sun) { return sun <= -12 ? 1 : sun >= -6 ? 0 : (-6 - sun) / 6; },
   moonFactor(alt, illum) { return alt > 0 ? 1 - 0.4 * illum * Math.min(1, alt / 20 + 0.3) : 1; },
 
-  compute(pos, clouds) {
-    const { lat, lon } = pos;
+  // Ore della notte (sole sotto -6°) con i fattori calcolati, per un punto qualsiasi.
+  // Se della notte in corso restano meno di 3 ore buie (es. al mattino), si usa la notte successiva.
+  nightHours(lat, lon, clouds) {
     const now = new Date(); now.setMinutes(0, 0, 0);
     const list = clouds.filter((c) => c.t >= now - 1).map((c) => {
       const sun = Astro.sunAlt(c.t, lat, lon);
       const mAlt = Astro.moonAlt(c.t, lat, lon), illum = Astro.moonIllum(c.t);
       const { kp, a } = this.activity(c.t, lat, lon);
-      const clear = Math.pow(1 - c.cloud / 100, 1.3);
+      const clear = Math.pow(1 - (c.cloud ?? 100) / 100, 1.3);
       const dark = this.darkness(sun), moon = this.moonFactor(mAlt, illum);
-      return { t: c.t, cloud: c.cloud, kp, a, clear, dark, sun, mAlt, illum, moon,
+      return { t: c.t, cloud: c.cloud ?? 100, kp, a, clear, dark, sun, mAlt, illum, moon,
         score: Math.round(100 * a * clear * dark * moon) };
     });
-    // La notte: dalla prima ora buia (sole sotto -6°) fino a quando torna chiaro.
-    // Se della notte in corso restano meno di 3 ore buie (es. al mattino), si mostra la notte successiva.
     const runs = [];
     for (let i = 0; i < list.length; i++) {
       if (list[i].sun > -6) continue;
@@ -144,10 +143,15 @@ const Aurora = {
       while (j + 1 < list.length && list[j + 1].sun <= -6 && j - i < 17) j++;
       runs.push([i, j]); i = j;
     }
-    if (!runs.length) { this.hours = []; this.night = { noDark: true }; return; }
+    if (!runs.length) return null;
     const run = runs.find(([a, b]) => b - a + 1 >= 3) || runs[0];
-    const i0 = run[0], i1 = run[1];
-    this.hours = list.slice(i0, i1 + 1);
+    return list.slice(run[0], run[1] + 1);
+  },
+
+  compute(pos, clouds) {
+    const h = this.nightHours(pos.lat, pos.lon, clouds);
+    if (!h) { this.hours = []; this.night = { noDark: true }; return; }
+    this.hours = h;
     this.night = this.summary(pos);
     this.sel = Math.max(0, this.hours.indexOf(this.night.best));
   },

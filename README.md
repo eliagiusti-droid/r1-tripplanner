@@ -21,7 +21,7 @@ L'app si apre anche senza rete, con gli ultimi dati salvati.
 | **Home** | Riquadri Meteo, Aurora, Strade, Posizione |
 | **Meteo** | Condizioni attuali e prossime 24 ore; raffiche ≥ 13 m/s in terracotta, ≥ 20 m/s evidenziate |
 | **Mappa meteo** | Nuvole, pioggia e neve per 24 ore: cursore del tempo, ‹ › e ▶ per l'animazione |
-| **Aurora** | Riepilogo → Ora per ora → Mappa (swipe orizzontale o puntini in alto) |
+| **Aurora** | Riepilogo → Ora per ora → Mappa → Spot (swipe orizzontale o puntini in alto) |
 | **Strade (Islanda)** | Mappa delle condizioni di tutte le strade monitorate; percorso verso una destinazione con lo stato di ogni tratto |
 | **Posizione** | GPS del telefono (predefinito) oppure città cercata a mano |
 
@@ -32,6 +32,15 @@ Il tasto ‹ e il tasto "indietro" del telefono tornano alla schermata precedent
 GPS del telefono, aggiornato mentre l'app è aperta: spostamenti piccoli aggiornano il punto sulle mappe,
 oltre 3 km (o ogni 20 minuti) si ricaricano meteo e aurora.
 Ordine delle fonti: città scelta a mano → GPS → connessione internet (approssimativa) → ultima nota → Reykjavík.
+
+## Spot per l'aurora
+
+Pagina **Spot** della sezione Aurora: 10 punti fotografici attorno a Reykjavík (elenco in `js/spots.js`),
+su una mappa e in una tabella con coordinate, distanza da Reykjavík e descrizione.
+Per ogni spot si scaricano le nuvole previste in quel punto (Open-Meteo, una richiesta per tutti) e si calcola
+il punteggio della notte come nel Riepilogo; si mostra l'ora migliore. Colori: **Ottime** (≥ 60, oliva),
+**Discrete** (30–59, bianco), **Scarse** (10–29, terracotta), **Quasi nulle** (< 10, ardesia).
+Tocca una riga per vederla sulla mappa; *Strada ›* apre il percorso nella sezione Strade.
 
 ## Strade (Islanda)
 

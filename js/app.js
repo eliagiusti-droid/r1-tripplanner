@@ -25,6 +25,7 @@
     if (name === 'aurora-map') { AuroraMap.init(pos); AuroraMap.show(); }
     if (name === 'aurora') openAurora();
     if (name === 'aurora-b') Aurora.renderB();
+    if (name === 'aurora-spots') Spots.open();
     if (name === 'loc') Loc.open();
     if (name === 'roads') { Roads.init(App.pos); Roads.show(); Roads.refresh(App.pos).then(roadsTile); }
     if (name !== 'map') MapView.stopPlay();
@@ -78,7 +79,7 @@
 
   // Pagine Aurora: swipe orizzontale, tocco sui puntini o sui link in basso.
   // L'ora scelta resta la stessa tra "Ora per ora" e mappa.
-  const AU_PAGES = ['aurora', 'aurora-b', 'aurora-map'];
+  const AU_PAGES = ['aurora', 'aurora-b', 'aurora-map', 'aurora-spots'];
   function goAuroraPage(i) {
     const from = AU_PAGES.indexOf(current);
     if (from < 0 || i < 0 || i >= AU_PAGES.length || i === from) return;
@@ -117,7 +118,18 @@
   }
   swipeArea($('screen-aurora'));
   swipeArea($('screen-aurora-b'));
-  document.querySelectorAll('#screen-aurora-map .map-top').forEach(swipeArea);
+  document.querySelectorAll('#screen-aurora-map .map-top, #screen-aurora-spots .swipe-bar, #spots-table').forEach(swipeArea);
+  // Spot: tocco su una riga → mappa sul punto; "Strada ›" → percorso nella sezione Strade
+  $('spots-table').addEventListener('click', (e) => {
+    const rb = e.target.closest('[data-route]');
+    if (rb) {
+      const sp = Spots.LIST.find((x) => x.n === +rb.dataset.route);
+      show('roads');
+      Roads.setTo({ lat: sp.lat, lon: sp.lon, name: sp.name });
+      return;
+    }
+    const tr = e.target.closest('tr[data-n]'); if (tr) Spots.focus(+tr.dataset.n);
+  });
 
   // ---------- Strade ----------
   function roadsTile() {
