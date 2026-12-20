@@ -105,6 +105,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .day-x .w.danger { padding: 1px 6px; }
 .day-x .zero { color: var(--slate); opacity: .7; }
 
+/* Prossime notti dell'aurora (stessa striscia dei giorni del meteo) */
+.days-row { touch-action: pan-x; }
+.day.night { flex-basis: 150px; }
+.night-score { font-size: 30px; font-weight: 300; line-height: 1.1; }
+.night-score span { font-size: 14px; color: var(--slate); }
+.night-src { opacity: .8; }
+.night-src.est { color: var(--terra); opacity: 1; }
+
 /* ---------- POSIZIONE ---------- */
 .loc-body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 8px 16px; min-height: 0; }
 .loc-form { display: flex; gap: 8px; }
@@ -179,7 +187,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .aub-max { font-size: 36px; font-weight: 300; }
 .aub-chart { padding-top: 18px; cursor: pointer; }
 .aub-chart svg { display: block; }
-.aub-info { flex: 1; padding: 8px 18px; font-size: 17px; line-height: 1.6; }
+.aub-info { flex: 1; padding: 8px 18px; font-size: 17px; line-height: 1.6; min-height: 0; overflow-y: auto; }
 .aub-hour b { font-weight: 600; font-size: 22px; }
 .aub-detail { color: var(--slate); font-size: 15px; }
 .aub-hint { color: var(--slate); font-size: 13px; margin-top: 14px; opacity: .8; }

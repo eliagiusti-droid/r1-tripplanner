@@ -1,7 +1,7 @@
 // Service worker: l'app si apre anche senza rete (con gli ultimi dati salvati).
 // File dell'app: prima la rete (così gli aggiornamenti arrivano subito), se manca la rete la copia salvata.
 // Dati esterni (meteo, NOAA, mappe): non passano di qui, li gestisce l'app. Eccezione: i dati strade (vedi sotto).
-const VERSION = '18';
+const VERSION = '19';
 const CACHE = 'trip-' + VERSION;
 const SHELL = ['./', 'index.html', 'css/app.css', 'lib/leaflet.css', 'lib/leaflet.js',
   'js/common.js', 'js/astro.js', 'js/meteo.js', 'js/aurora.js', 'js/map.js', 'js/roads.js', 'js/spots.js', 'js/app.js',

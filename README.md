@@ -67,6 +67,9 @@ Punteggio orario = attività × cielo sereno × buio × luna.
 - **Buio**: sole sotto −12° = buio pieno, tra −6° e −12° crepuscolo.
 - **Luna**: la luna alta e piena riduce il punteggio fino al 40%.
 Se della notte in corso restano meno di 3 ore buie (es. al mattino), si mostra la notte successiva.
+Nella pagina *Ora per ora* la striscia **Prossime 5 notti** (da scorrere in orizzontale) mostra punteggio, ore migliori,
+nuvole e Kp di ogni notte. Il Kp previsto della NOAA copre 3 giorni: per le notti successive si usa il Kp massimo
+della previsione NOAA a 27 giorni (`27-day-outlook.txt`), meno precisa, e la scheda lo indica.
 
 ## Fonti dati (gratuite)
 

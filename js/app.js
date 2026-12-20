@@ -108,7 +108,11 @@
   // Swipe: sulle pagine di testo ovunque, sulla mappa solo sulla barra in alto (sulla mappa si trascina)
   function swipeArea(el) {
     let x0 = null, y0 = 0;
-    el.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+    el.addEventListener('touchstart', (e) => {
+      // le strisce che scorrono in orizzontale non cambiano pagina
+      if (e.target.closest('.days-row')) { x0 = null; return; }
+      const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY;
+    }, { passive: true });
     el.addEventListener('touchend', (e) => {
       if (x0 === null) return;
       const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;

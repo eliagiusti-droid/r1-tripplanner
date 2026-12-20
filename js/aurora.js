@@ -19,7 +19,7 @@ const Aurora = {
   // ---------- Dati ----------
   async load(pos, withOvation) {
     this.pos = pos;
-    const jobs = [this.loadKp(), this.loadClouds(pos)];
+    const jobs = [this.loadKp(), this.loadClouds(pos), this.loadOutlook()];
     if (withOvation) jobs.push(this.loadOvation());
     const [, clouds] = await Promise.all(jobs);
     if (!clouds) throw new Error('Meteo non disponibile');
@@ -53,9 +53,40 @@ const Aurora = {
     this.kpOk = this.kp.length > 0;
   },
   kpAt(date) {
+    const last = this.kp[this.kp.length - 1];
+    if (!last || date >= +last.t + 3 * 3600e3) {
+      // oltre la previsione a 3 giorni: Kp massimo del giorno dalla previsione a 27 giorni
+      const o = this.outlook && this.outlook[date.toISOString().slice(0, 10)];
+      if (o != null) return o;
+    }
     let v = null;
     for (const x of this.kp) { if (x.t <= date) v = x.kp; else break; }
-    return v ?? (this.kp.length ? this.kp[this.kp.length - 1].kp : 2); // senza dati: Kp 2 (attività tranquilla)
+    return v ?? (last ? last.kp : 2); // senza dati: Kp 2 (attività tranquilla)
+  },
+  // Da dove viene il Kp per quell'ora: previsione a 3 giorni ('3d') o a 27 giorni ('27d')
+  kpSource(date) {
+    const last = this.kp[this.kp.length - 1];
+    if (last && date < +last.t + 3 * 3600e3) return '3d';
+    return this.outlook && this.outlook[date.toISOString().slice(0, 10)] != null ? '27d' : 'none';
+  },
+
+  // NOAA: previsione a 27 giorni (testo). Righe tipo "2026 Dec 21     150          12          4"
+  OUTLOOK_URL: 'https://services.swpc.noaa.gov/text/27-day-outlook.txt',
+  outlook: null,
+  async loadOutlook() {
+    const c = Cache.get('kpOutlook');
+    if (c && Date.now() - c.at < 6 * 3600e3) { this.outlook = c.days; return; }
+    try {
+      const r = await fetch(this.OUTLOOK_URL);
+      const txt = await r.text();
+      const M = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+      const days = {};
+      txt.split('\n').forEach((ln) => {
+        const m = ln.match(/^\s*(\d{4})\s+([A-Z][a-z]{2})\s+(\d{1,2})\s+\d+\s+\d+\s+(\d+(?:\.\d+)?)/);
+        if (m && M[m[2]]) days[`${m[1]}-${M[m[2]]}-${m[3].padStart(2, '0')}`] = +m[4];
+      });
+      if (Object.keys(days).length) { this.outlook = days; Cache.set('kpOutlook', { at: Date.now(), days }); }
+    } catch (e) { if (c) this.outlook = c.days; }
   },
 
   async loadOvation() {
@@ -84,7 +115,7 @@ const Aurora = {
   async loadClouds(pos) {
     const url = 'https://api.open-meteo.com/v1/forecast'
       + `?latitude=${pos.lat.toFixed(3)}&longitude=${pos.lon.toFixed(3)}`
-      + '&hourly=cloud_cover&timezone=GMT&forecast_hours=40';
+      + '&hourly=cloud_cover&timezone=GMT&forecast_hours=168';
     try {
       const r = await fetch(url);
       const j = await r.json();
@@ -126,6 +157,13 @@ const Aurora = {
   // Ore della notte (sole sotto -6°) con i fattori calcolati, per un punto qualsiasi.
   // Se della notte in corso restano meno di 3 ore buie (es. al mattino), si usa la notte successiva.
   nightHours(lat, lon, clouds) {
+    const { list, runs } = this.nightRuns(lat, lon, clouds);
+    if (!runs.length) return null;
+    const run = runs.find(([a, b]) => b - a + 1 >= 3) || runs[0];
+    return list.slice(run[0], run[1] + 1);
+  },
+  // Tutte le notti (sequenze di ore con sole sotto -6°) presenti nei dati, con i fattori ora per ora
+  nightRuns(lat, lon, clouds) {
     const now = new Date(); now.setMinutes(0, 0, 0);
     const list = clouds.filter((c) => c.t >= now - 1).map((c) => {
       const sun = Astro.sunAlt(c.t, lat, lon);
@@ -143,12 +181,27 @@ const Aurora = {
       while (j + 1 < list.length && list[j + 1].sun <= -6 && j - i < 17) j++;
       runs.push([i, j]); i = j;
     }
-    if (!runs.length) return null;
-    const run = runs.find(([a, b]) => b - a + 1 >= 3) || runs[0];
-    return list.slice(run[0], run[1] + 1);
+    return { list, runs };
+  },
+  // Le 5 notti dopo quella mostrata come "stanotte"
+  nextNights(lat, lon, clouds) {
+    const { list, runs } = this.nightRuns(lat, lon, clouds);
+    const k = runs.findIndex(([a, b]) => b - a + 1 >= 3);
+    return runs.slice(k + 1).filter(([a, b]) => b - a + 1 >= 3).slice(0, 5).map(([a, b]) => {
+      const h = list.slice(a, b + 1);
+      const best = h.reduce((m, x) => (x.score > m.score ? x : m), h[0]);
+      let i = h.indexOf(best), j = i;
+      const thr = Math.max(5, best.score * 0.8);
+      while (i > 0 && h[i - 1].score >= thr) i--;
+      while (j < h.length - 1 && h[j + 1].score >= thr) j++;
+      // la notte prende il nome del giorno in cui comincia
+      return { start: h[0].t, best, from: h[i].t, to: new Date(+h[j].t + 3600e3), src: this.kpSource(best.t),
+        complete: !(b === list.length - 1) };
+    });
   },
 
   compute(pos, clouds) {
+    this.nights = this.nextNights(pos.lat, pos.lon, clouds);
     const h = this.nightHours(pos.lat, pos.lon, clouds);
     if (!h) { this.hours = []; this.night = { noDark: true }; return; }
     this.hours = h;
@@ -234,9 +287,35 @@ const Aurora = {
     $('aub-title').textContent = this.verdict(maxS)[0] === 'Vale la pena' ? 'Buone possibilità' : this.verdict(maxS)[0];
     $('aub-max').textContent = maxS + '%';
     $('aub-hour').innerHTML = `<span>Ore ${fmtTime(s.t)}</span><b>${s.score}%</b>`;
+    this.renderNights();
     $('aub-detail').textContent =
       `Kp ${s.kp.toFixed(1)} · nuvole ${Math.round(s.cloud)}% · ${s.dark < 1 ? 'crepuscolo' : 'buio'} · luna ${s.mAlt > 0 ? Math.round(s.illum * 100) + '%' : 'giù'}`;
   },
+  // Prossime 5 notti, sotto il grafico della pagina B (striscia orizzontale, come i 5 giorni del meteo)
+  renderNights() {
+    const $d = document.getElementById('aub-nights');
+    const n = this.nights || [];
+    if (!n.length) { $d.classList.add('hidden'); return; }
+    const names = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+    const C = [[60, 'good', 'Ottime', 'var(--olive)'], [30, 'mid', 'Discrete', 'var(--ink)'], [10, 'low', 'Scarse', 'var(--terra)'], [-1, 'none', 'Quasi nulle', 'var(--slate)']];
+    const cards = n.map((x) => {
+      const c = C.find((k) => x.best.score >= k[0]), d = x.start;
+      const note = x.src === '27d' ? 'Kp stimato a 27 giorni' : x.src === '3d' ? 'Kp previsto' : 'Kp non disponibile';
+      return `<div class="day night">
+        <div class="day-name">Notte di ${names[d.getDay()]} ${d.getDate()}</div>
+        <div class="night-score" style="color:${c[3]}">${x.best.score}<span>/100</span></div>
+        <div class="day-desc" style="color:${c[3]}">${c[2]}</div>
+        <div class="day-x">
+          <span>${x.best.score >= 10 ? 'Meglio ' + fmtTime(x.from) + '–' + fmtTime(x.to) : 'Nessuna finestra utile'}</span>
+          <span>Nuvole ${Math.round(x.best.cloud)}% · Kp ${x.best.kp.toFixed(1)}</span>
+          <span class="night-src ${x.src === '27d' ? 'est' : ''}">${note}${x.complete ? '' : ' · dati parziali'}</span>
+        </div>
+      </div>`;
+    }).join('');
+    $d.innerHTML = `<div class="days-head">Prossime ${n.length} notti</div><div class="days-row">${cards}</div>`;
+    $d.classList.remove('hidden');
+  },
+
   // Ora precedente / successiva nella pagina B (si ferma ai bordi)
   step(d) {
     const n = Math.max(0, Math.min(this.hours.length - 1, this.sel + d));
