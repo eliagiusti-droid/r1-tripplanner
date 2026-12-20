@@ -40,7 +40,8 @@ su una mappa e in una tabella con coordinate, distanza da Reykjavík e descrizio
 Per ogni spot si scaricano le nuvole previste in quel punto (Open-Meteo, una richiesta per tutti) e si calcola
 il punteggio della notte come nel Riepilogo; si mostra l'ora migliore. Colori: **Ottime** (≥ 60, oliva),
 **Discrete** (30–59, bianco), **Scarse** (10–29, terracotta), **Quasi nulle** (< 10, ardesia).
-Tocca una riga per vederla sulla mappa; *Strada ›* apre il percorso nella sezione Strade.
+Tocca una riga per vederla sulla mappa; *Strada ›* apre il percorso nella sezione Strade;
+l'icona della fotocamera apre una ricerca di foto dell'aurora scattate da quel punto (le foto restano dei loro autori, non sono copiate nell'app).
 
 ## Strade (Islanda)
 

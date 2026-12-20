@@ -240,6 +240,10 @@ table.spots { width: 100%; border-collapse: collapse; }
 .sp-main b { display: block; font-size: 16px; font-weight: 600; }
 .sp-main span { display: block; font-size: 13px; color: var(--slate); line-height: 1.4; margin-top: 2px; }
 .sp-main small { display: block; font-size: 12px; color: var(--slate); opacity: .85; margin-top: 4px; }
+.sp-photo { display: inline-grid; place-items: center; width: 30px; height: 30px; margin: -4px 0 -6px 4px; border-radius: 8px;
+  color: var(--olive); box-shadow: inset 0 0 0 1px var(--line); vertical-align: middle; }
+.sp-photo:active { opacity: .7; }
+.sp-photo-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--olive) !important; font-weight: 600; text-decoration: none; }
 .sp-route { font-size: 13px; font-weight: 600; color: var(--olive); padding: 6px 0 0; }
 .sp-score { white-space: nowrap; width: 84px; }
 .sp-score b { display: block; font-size: 28px; font-weight: 300; line-height: 1; }

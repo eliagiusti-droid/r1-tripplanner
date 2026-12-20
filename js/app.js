@@ -121,6 +121,7 @@
   document.querySelectorAll('#screen-aurora-map .map-top, #screen-aurora-spots .swipe-bar, #spots-table').forEach(swipeArea);
   // Spot: tocco su una riga → mappa sul punto; "Strada ›" → percorso nella sezione Strade
   $('spots-table').addEventListener('click', (e) => {
+    if (e.target.closest('.sp-photo')) return; // il link alle foto si apre da solo, senza spostare la mappa
     const rb = e.target.closest('[data-route]');
     if (rb) {
       const sp = Spots.LIST.find((x) => x.n === +rb.dataset.route);

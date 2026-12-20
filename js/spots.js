@@ -23,6 +23,12 @@ const Spots = {
   ],
   classOf(score) { return this.CLASSES.find((c) => score >= c.min); },
 
+  // Foto dell'aurora scattate dallo spot: ricerca di immagini (le foto restano dei loro autori, non vengono copiate nell'app)
+  photosUrl(s) {
+    return 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(`"${s.name}" northern lights aurora`);
+  },
+  CAMERA: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+
   res: null, loadedAt: 0, map: null, markers: {},
 
   async load(force) {
@@ -85,7 +91,8 @@ const Spots = {
     return `<b>${r.s.n}. ${escH(r.s.name)}</b><br>`
       + (c ? `<span class="dot" style="background:${c.color}"></span>${c.label} · ${r.score}/100` : 'Caricamento…')
       + (r.best && r.score >= 10 ? `<br>Meglio ${fmtTime(r.from)}–${fmtTime(r.to)} · nuvole ${Math.round(r.best.cloud)}%` : '')
-      + `<br><small>${r.s.lat.toFixed(4)}, ${r.s.lon.toFixed(4)} · da Reykjavík ${r.s.dist}</small>`;
+      + `<br><small>${r.s.lat.toFixed(4)}, ${r.s.lon.toFixed(4)} · da Reykjavík ${r.s.dist}</small>`
+      + `<br><a class="sp-photo-link" href="${this.photosUrl(r.s)}" target="_blank" rel="noopener">${this.CAMERA} Foto dell'aurora da qui</a>`;
   },
 
   // ---------- Tabella ----------
@@ -98,7 +105,7 @@ const Spots = {
         const when = r.best && r.score >= 10 ? `${fmtTime(r.from)}–${fmtTime(r.to)}` : r.none ? 'non fa buio' : '';
         return `<tr data-n="${r.s.n}">
           <td><span class="spot-pin sm ${c ? c.cls : ''}" style="${c ? 'background:' + c.color : ''}">${r.s.n}</span></td>
-          <td class="sp-main"><b>${escH(r.s.name)}</b><span>${escH(r.s.desc)}</span>
+          <td class="sp-main"><b>${escH(r.s.name)} <a class="sp-photo" href="${this.photosUrl(r.s)}" target="_blank" rel="noopener" aria-label="Foto dell'aurora da ${escH(r.s.name)}">${this.CAMERA}</a></b><span>${escH(r.s.desc)}</span>
             <small>${r.s.lat.toFixed(4)}, ${r.s.lon.toFixed(4)} · da Reykjavík ${r.s.dist}</small>
             <button class="sp-route" data-route="${r.s.n}">Strada ›</button></td>
           <td class="sp-score">${c ? `<b style="color:${c.color === '#f2efe9' ? 'var(--ink)' : c.color}">${r.score}</b><span>${c.label}</span><small>${when}${r.best ? `<br>nuvole ${Math.round(r.best.cloud)}%` : ''}</small>` : '<span>…</span>'}</td>
