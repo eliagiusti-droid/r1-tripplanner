@@ -254,12 +254,16 @@ const Trip = {
       </div>`;
     const tiles = d.stops.map((s, i) => {
       const st = Object.assign({ day: d }, s), v = this.verdict(st), w = this.wx && this.wx[s.id];
+      const leg = v.road.leg, why = v.why[0];
       return `<button class="poi-tile ${v.level}" data-poi="${s.id}">
-        <span class="pt-top"><span class="pt-n">${i + 1}</span><span class="pt-time">${s.time}${s.end ? '–' + s.end : ''}</span></span>
-        <span class="pt-name">${escH(s.name)}</span>
-        ${s.optional ? `<span class="pt-opt">${escH(s.optional)}</span>` : ''}${s.evening ? '<span class="pt-opt">serata</span>' : ''}
-        <span class="pt-wx">${this.wxMini(w)}</span>
-        ${this.badge(v.level, true)}
+        <span class="pt-when"><b>${s.time}</b>${s.end ? `<small>${s.end}</small>` : ''}</span>
+        <span class="pt-main">
+          <span class="pt-name"><span class="pt-n">${i + 1}</span>${escH(s.name)}</span>
+          ${s.optional || s.evening ? `<span class="pt-opt">${escH([s.optional, s.evening ? 'serata' : ''].filter(Boolean).join(' · '))}</span>` : ''}
+          <span class="pt-wx">${this.wxMini(w)}${leg ? `<span class="pt-km">· ${Math.round(leg.km)} km</span>` : ''}</span>
+          <span class="pt-status">${this.badge(v.level, true)}${why ? `<span class="pt-why">${escH(why)}</span>` : ''}</span>
+        </span>
+        <span class="pt-chev">›</span>
       </button>`;
     }).join('');
     const notes = d.notes.map(([t, txt]) => `<details class="tnote"><summary>${escH(t)}</summary><p>${escH(txt)}</p></details>`).join('');
