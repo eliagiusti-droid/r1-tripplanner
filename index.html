@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="26">
+<meta name="app-version" content="27">
 <meta name="theme-color" content="#183059">
 <meta name="description" content="Meteo, aurora boreale e strade per il viaggio">
 <!-- Installabile come app (Android: "Installa app"; iPhone: Condividi → "Aggiungi alla schermata Home") -->
-<link rel="manifest" href="manifest.webmanifest?v=26">
-<link rel="icon" href="icons/icon-192.png?v=26">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=26">
+<link rel="manifest" href="manifest.webmanifest?v=27">
+<link rel="icon" href="icons/icon-192.png?v=27">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trip">
 <title>Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=26">
-<link rel="stylesheet" href="css/app.css?v=26">
+<link rel="stylesheet" href="lib/leaflet.css?v=27">
+<link rel="stylesheet" href="css/app.css?v=27">
 </head>
 <body>
 <div id="app">
@@ -100,6 +100,11 @@
         <span class="tile-big tile-fx">Takk!</span>
         <span class="tile-sub">Italiano · islandese · inglese</span>
       </button>
+      <button class="tile" data-go="dinner">
+        <span class="tile-name">Cena · Reykjavík</span>
+        <span class="tile-big tile-fx">🍲</span>
+        <span class="tile-sub">Economici ma buoni, in €</span>
+      </button>
       <button class="tile" data-go="loc">
         <span class="tile-name">Posizione</span>
         <span class="tile-big tile-place js-place-short">—</span>
@@ -125,6 +130,20 @@
       <div class="fx-quick" id="fx-quick"></div>
       <div class="fx-split" id="fx-split"></div>
       <p class="sheet-note" id="fx-note">Carico il cambio…</p>
+    </div>
+  </section>
+
+  <!-- CENA -->
+  <section id="screen-dinner" class="screen">
+    <header class="bar">
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
+      <span class="bar-title">Cena a Reykjavík</span>
+      <span></span>
+    </header>
+    <div class="tool-body">
+      <div class="tr-dirs" id="dn-filters"></div>
+      <div id="dn-list" class="dn-list"></div>
+      <p class="sheet-note" id="dn-note"></p>
     </div>
   </section>
 
@@ -350,17 +369,18 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=26"></script>
-<script src="js/common.js?v=26"></script>
-<script src="js/astro.js?v=26"></script>
-<script src="js/meteo.js?v=26"></script>
-<script src="js/aurora.js?v=26"></script>
-<script src="js/map.js?v=26"></script>
-<script src="js/roads.js?v=26"></script>
-<script src="js/spots.js?v=26"></script>
-<script src="js/trip-data.js?v=26"></script>
-<script src="js/trip.js?v=26"></script>
-<script src="js/tools.js?v=26"></script>
-<script src="js/app.js?v=26"></script>
+<script src="lib/leaflet.js?v=27"></script>
+<script src="js/common.js?v=27"></script>
+<script src="js/astro.js?v=27"></script>
+<script src="js/meteo.js?v=27"></script>
+<script src="js/aurora.js?v=27"></script>
+<script src="js/map.js?v=27"></script>
+<script src="js/roads.js?v=27"></script>
+<script src="js/spots.js?v=27"></script>
+<script src="js/trip-data.js?v=27"></script>
+<script src="js/trip.js?v=27"></script>
+<script src="js/dinner.js?v=27"></script>
+<script src="js/tools.js?v=27"></script>
+<script src="js/app.js?v=27"></script>
 </body>
 </html>

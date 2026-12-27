@@ -19,7 +19,8 @@ L'app si apre anche senza rete, con gli ultimi dati salvati.
 | Sezione | Cosa fa |
 |---|---|
 | **Home** | Meteo di oggi (temperatura, max/min, raffiche, alba/tramonto, prossime 12 ore) con sotto una seconda fila: probabilità di aurora ora per ora (luce di giorno, punteggio 0–100 di notte) e in basso le 5 giornate dell'itinerario; in alto a destra il tasto **Strumenti** |
-| **Strumenti** | Meteo, Aurora, Strade, Valuta, Traduttore, Posizione |
+| **Strumenti** | Meteo, Aurora, Strade, Valuta, Traduttore, Cena, Posizione |
+| **Cena** | 16 posti economici di Reykjavík (`js/dinner.js`): tipo di cibo, prezzo a persona in ISK e in € al cambio del giorno, orari, indirizzo con link a Maps; filtri per tipo e ordine per prezzo o distanza |
 | **Valuta** | Convertitore €/ISK (anche USD, GBP, CHF) con cambio BCE (Frankfurter, riserva ExchangeRate-API, offline il cambio del documento), importi veloci e divisione in 4 |
 | **Traduttore** | Italiano ⇄ islandese/inglese con MyMemory (gratuito) + frasi utili con pronuncia, anche offline |
 | **Itinerario** | Le 5 giornate del viaggio (1–5 gennaio 2027), le tappe di ogni giorno e la scheda di ogni tappa con curiosità, cose da sapere e link a Google Maps; ogni giornata e tappa ha un verdetto Consigliata / Con cautela / Sconsigliata |

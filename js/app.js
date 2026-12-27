@@ -32,6 +32,7 @@
     if (name === 'trip-day') Trip.renderDay();
     if (name === 'fx') FX.open();
     if (name === 'tr') Translate.renderDirs();
+    if (name === 'dinner') Dinner.open();
     if (name === 'trip-poi') Trip.renderPoi();
     if (name === 'roads') { Roads.init(App.pos); Roads.show(); Roads.refresh(App.pos).then(roadsTile); }
     if (name !== 'map') MapView.stopPlay();
@@ -217,7 +218,7 @@
     Trip.day = TRIP.days.find((d) => d.id === +b.dataset.day); show('trip-day');
   });
   $('t-trip-box').addEventListener('click', () => show('trip'));
-  FX.init(); Translate.init();
+  FX.init(); Translate.init(); Dinner.init();
   FX.load().then(() => FX.render());
   $('trip-rules').innerHTML = TRIP.info.concat(TRIP.rules).map((x) => `<p>${escH(x)}</p>`).join('');
   $('trip-days').addEventListener('click', (e) => {

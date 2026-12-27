@@ -194,3 +194,48 @@ const Translate = {
     } finally { $b.disabled = false; $b.textContent = 'Traduci'; }
   }
 };
+
+// Sezione CENA: posti economici di Reykjavík, prezzi a persona convertiti in euro con il cambio del giorno
+const Dinner = {
+  kind: 'all', sort: 'price',
+  init() {
+    const $ = (id) => document.getElementById(id);
+    $('dn-filters').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-k]'); if (b) { this.kind = b.dataset.k; this.render(); }
+      const o = e.target.closest('[data-sort]'); if (o) { this.sort = o.dataset.sort; this.render(); }
+    });
+  },
+  eur(isk) { const r = (FX.rates && FX.perEur('ISK')) || FX.DOC_RATE; return isk / r; },
+  range([a, b]) {
+    const e = (v) => Math.round(this.eur(v));
+    return a === b ? `€ ${e(a)}` : `€ ${e(a)}–${e(b)}`;
+  },
+  dist(x) {
+    const p = App.pos; if (!p) return null;
+    const k = Math.PI / 180, dx = (x.lon - p.lon) * Math.cos(p.lat * k) * 111.32, dy = (x.lat - p.lat) * 110.57;
+    return Math.hypot(dx, dy);
+  },
+  async open() { this.render(); if (!FX.rates) { await FX.load(); this.render(); } },
+  render() {
+    const $ = (id) => document.getElementById(id);
+    $('dn-filters').innerHTML = Object.entries(DINNER_KINDS).map(([k, l]) => `<button class="tr-dir${k === this.kind ? ' on' : ''}" data-k="${k}">${l}</button>`).join('')
+      + `<span class="dn-sort"><button class="${this.sort === 'price' ? 'on' : ''}" data-sort="price">€ prezzo</button><button class="${this.sort === 'dist' ? 'on' : ''}" data-sort="dist">📍 vicini</button></span>`;
+    let list = DINNER.filter((x) => this.kind === 'all' || x.kind === this.kind);
+    list = list.slice().sort((a, b) => this.sort === 'dist' && App.pos ? this.dist(a) - this.dist(b) : (a.isk[0] + a.isk[1]) - (b.isk[0] + b.isk[1]));
+    $('dn-list').innerHTML = list.map((x) => {
+      const d = this.dist(x);
+      const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.name + ' ' + x.addr + ' Iceland');
+      return `<div class="dn-card">
+        <div class="dn-top"><span class="dn-name">${escH(x.name)}</span><span class="dn-eur">${this.range(x.isk)}</span></div>
+        <div class="dn-food">${escH(x.food)}</div>
+        <div class="dn-why">${escH(x.why)}</div>
+        <div class="dn-meta">${escH(DINNER_KINDS[x.kind])} · ${x.isk[0] === x.isk[1] ? FX.fmt(x.isk[0], 'ISK') : FX.fmt(x.isk[0], 'ISK') + '–' + FX.fmt(x.isk[1], 'ISK')} kr a persona${d != null && d < 200 ? ' · ' + (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km' : ''}</div>
+        <div class="dn-meta">🕒 ${escH(x.hours)}</div>
+        <a class="dn-maps" href="${maps}" target="_blank" rel="noopener">📍 ${escH(x.addr)} ›</a>
+      </div>`;
+    }).join('');
+    const r = (FX.rates && FX.perEur('ISK')) || FX.DOC_RATE;
+    $('dn-note').textContent = `Prezzi indicativi a persona (bevande escluse), aggiornati a dicembre 2026; in euro al cambio 1 € = ${FX.fmt(r, 'ISK')} kr. `
+      + 'Orari da ricontrollare, soprattutto il 1 gennaio (molti posti chiusi o con orari ridotti). L\'acqua del rubinetto è gratis ovunque: chiedete "vatn".';
+  }
+};
