@@ -163,6 +163,8 @@
     Trip.poi = Trip.stop(b.dataset.poi); show('trip-poi');
   });
   $('trip-poi-body').addEventListener('click', (e) => {
+    const cb = e.target.closest('[data-closed]');
+    if (cb) { show('roads'); Roads.highlight(cb.dataset.closed.split(',')); return; }
     if (!e.target.closest('#poi-route')) return;
     const s = Trip.poi, wp = Trip.waypoints(s.day), i = wp.findIndex((w) => w.id === s.id), prev = wp[i - 1] || TRIP.base;
     show('roads');

@@ -337,6 +337,14 @@ table.spots { width: 100%; border-collapse: collapse; }
 .poi-actions { display: grid; gap: 10px; margin: 20px 0 8px; }
 .poi-actions a.btn { text-align: center; text-decoration: none; }
 
+.closed-btn { background: transparent; color: var(--terra); box-shadow: inset 0 0 0 1.5px var(--terra); margin-top: 12px; font-size: 15px; text-align: left; }
+.hl-item { padding: 12px 14px; border-radius: 12px; background: var(--navy-2); box-shadow: inset 4px 0 0 var(--terra); margin-bottom: 10px;
+  display: flex; flex-direction: column; gap: 3px; }
+.hl-item.open { box-shadow: inset 4px 0 0 var(--olive); }
+.hl-state { font-size: 15px; font-weight: 700; }
+.hl-item b { font-size: 15px; font-weight: 600; }
+.hl-item span { font-size: 14px; color: var(--slate); }
+
 /* Messaggi di errore a schermo */
 .toast { position: absolute; left: 12px; right: 12px; bottom: calc(12px + var(--safe-b)); z-index: 2000; background: var(--brown); color: var(--ink);
   font-size: 14px; padding: 10px 14px; border-radius: 12px; word-break: break-word; }

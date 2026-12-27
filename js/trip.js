@@ -222,6 +222,7 @@ const Trip = {
         <div class="v-title" style="color:${this.VERDICT[v.level].color}">${this.VERDICT[v.level].label}</div>
         <div class="v-row"><b>Strade</b><span>${escH(roadTxt)}${L ? ` <small>· ${Math.round(L.km)} km da ${escH(L.from.id === 'base' ? 'casa' : L.from.name)}</small>` : ''}</span></div>
         <div class="v-row"><b>Meteo ${s.time}</b><span>${wxTxt}</span></div>
+        ${L ? Roads.closedButton(L.runs) : ''}
       </div>
       <dl class="tdh-facts">
         <dt>Quando</dt><dd>${this.dayLabel(d)} · ${s.time}${s.end ? '–' + s.end : ''}${s.optional ? ' · ' + escH(s.optional) : ''}</dd>

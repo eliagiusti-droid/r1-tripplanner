@@ -248,6 +248,60 @@ const Roads = {
     });
     this.layer = g.addTo(this.map);
     if (this.routeLayer) this.routeLayer.bringToFront && this.routeLayer.eachLayer((l) => l.bringToFront());
+    if (this.hlLayer) this.hlLayer.eachLayer((l) => l.bringToFront && l.bringToFront());
+  },
+
+  // Pulsante "Vedi sulla mappa" per i tratti chiusi: HTML riutilizzato da Strade e Itinerario
+  closedButton(runs) {
+    const closed = runs.filter((x) => x.id && x.level === 'closed');
+    if (!closed.length) return '';
+    const ids = [...new Set(closed.map((x) => x.id))];
+    const names = [...new Set(closed.map((x) => (x.road ? 'strada ' + x.road : x.name)))].join(', ');
+    return `<button class="btn closed-btn" data-closed="${ids.join(',')}">🚧 Vedi sulla mappa: ${escH(names)}</button>`;
+  },
+  // Evidenzia dei tratti sulla mappa e mostra il loro stato ATTUALE (se riaperti, lo si vede subito)
+  async highlight(ids) {
+    await this.load();
+    if (!this.map || !this.geo) return;
+    this.draw();
+    if (this.hlLayer) { this.map.removeLayer(this.hlLayer); this.hlLayer = null; }
+    const g = L.layerGroup(), all = [];
+    ids.forEach((id) => {
+      const f = this.byId[id]; if (!f) return;
+      const ll = f.lines.map((ln) => ln.map(([x, y]) => [y, x]));
+      all.push(...ll.flat());
+      const s = this.seg(id), lv = this.LEVELS[s.level] || this.LEVELS.unknown;
+      g.addLayer(L.polyline(ll, { renderer: this.renderer, color: '#183059', weight: 16, opacity: .95, interactive: false }));
+      g.addLayer(L.polyline(ll, { renderer: this.renderer, color: lv.color, weight: 7, opacity: 1, dashArray: lv.dash }));
+      g.addLayer(L.polyline(ll, { renderer: this.renderer, color: '#f2efe9', weight: 1.5, opacity: .9, interactive: false }));
+    });
+    if (!all.length) return;
+    this.hlLayer = g.addTo(this.map);
+    this.hlIds = ids;
+    this.setSheet(false);
+    this.renderHighlight(ids);
+    setTimeout(() => this.fitFree(L.latLngBounds(all), 11), 280);
+  },
+  renderHighlight(ids) {
+    const items = ids.map((id) => {
+      const s = this.seg(id), g = this.byId[id] || {}, lv = this.LEVELS[s.level] || this.LEVELS.unknown;
+      const open = s.level !== 'closed';
+      return `<div class="hl-item ${open ? 'open' : ''}">
+        <div class="hl-state" style="color:${lv.color === '#f2efe9' ? 'var(--ink)' : lv.color}">${open ? '✅ Ora non è più chiusa' : '🚧 Ancora chiusa'}</div>
+        <b>${g.road ? 'Strada ' + escH(g.road) + ' · ' : ''}${escH(s.name || g.name || '')}</b>
+        <span>${escH(this.it(s.desc, s.code) || lv.label)}${s.recorded ? ' · rilevato alle ' + fmtTime(new Date(s.recorded)) : ''}</span>
+      </div>`;
+    }).join('');
+    document.getElementById('roads-sheet-body').innerHTML =
+      `<div class="sheet-title">Tratt${ids.length > 1 ? 'i evidenziati' : 'o evidenziato'} sulla mappa</div>${items}`
+      + '<p class="sheet-note">Stato attuale secondo Vegagerðin, aggiornato ogni 15 minuti. Per conferma: umferdin.is o 1777.</p>'
+      + `<button class="btn ghost" id="hl-close">${this.result ? 'Torna al percorso' : 'Chiudi'}</button>`;
+    document.getElementById('hl-close').onclick = () => this.unhighlight();
+  },
+  unhighlight() {
+    if (this.hlLayer) { this.map.removeLayer(this.hlLayer); this.hlLayer = null; }
+    this.hlIds = null;
+    if (this.result) { this.renderResult(); this.drawRoute(); } else this.renderSheet(App.pos, !!this.status);
   },
   popup(id, road, name, s) {
     const lv = this.LEVELS[s.level] || this.LEVELS.unknown;
@@ -280,6 +334,7 @@ const Roads = {
     this.renderSheet(pos, ok);
   },
   renderSheet(pos, ok) {
+    if (this.hlIds) return this.renderHighlight(this.hlIds); // un tratto evidenziato resta in primo piano
     const $s = document.getElementById('roads-sheet-body');
     if (this.result) return this.renderResult();
     const upd = this.lastRecorded();
@@ -308,6 +363,8 @@ const Roads = {
     const monitored = b.runs.filter((x) => x.id).reduce((s, x) => s + x.km, 0);
     let html = `<div class="verdict ${v.cls}"><div class="v-title">${v.title}</div><div class="v-text">${escH(v.text)}</div>`
       + `<div class="v-meta">${escH(this.from.name)} → ${escH(this.to.name)} · ${Math.round(b.km)} km · ${h ? h + ' h ' : ''}${m} min</div></div>`;
+    html += this.closedButton(b.runs);
+    if (b !== res.shortest) html += this.closedButton(res.shortest.runs).replace('Vedi sulla mappa:', 'Vedi il tratto chiuso del percorso più breve:');
     if (b !== res.shortest) html += `<p class="warnbox">Il percorso più breve passa da una strada chiusa: ti mostro un'alternativa più lunga (${Math.round(b.km)} km invece di ${Math.round(res.shortest.km)} km).</p>`;
     html += '<ol class="segs">';
     let km = 0;
@@ -327,6 +384,7 @@ const Roads = {
     html += `<button class="btn ghost" id="roads-clear">Nuova ricerca</button>`;
     $s.innerHTML = html;
     $s.querySelector('#roads-clear').onclick = () => this.clear();
+    $s.querySelectorAll('[data-closed]').forEach((btn) => btn.onclick = () => this.highlight(btn.dataset.closed.split(',')));
     $s.querySelectorAll('.segs li[data-i]').forEach((li) => li.onclick = () => this.focusRun(+li.dataset.i));
   },
 
@@ -383,6 +441,8 @@ const Roads = {
     }
   },
   clear() {
+    if (this.hlLayer) { this.map.removeLayer(this.hlLayer); this.hlLayer = null; }
+    this.hlIds = null;
     this.result = null; this.to = null;
     document.getElementById('roads-to').value = '';
     if (this.routeLayer) { this.map.removeLayer(this.routeLayer); this.routeLayer = null; }

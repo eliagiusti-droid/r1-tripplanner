@@ -48,6 +48,7 @@ orari o note basta modificare quel file. Per ogni tappa ci sono descrizione, cos
   **Con cautela:** neve/scivolosa/ghiaccio a chiazze, raffiche ≥ 13 m/s, neve o pioggia gelata. Altrimenti **Consigliata**.
 
 Ogni tappa ha *Apri in Google Maps* e *Strade dal punto precedente*; ogni giornata ha l'itinerario completo in Google Maps.
+Quando una strada risulta chiusa, il pulsante *Vedi sulla mappa* la evidenzia nella sezione Strade con il suo stato attuale (anche se nel frattempo è stata riaperta).
 
 ## Spot per l'aurora
 
