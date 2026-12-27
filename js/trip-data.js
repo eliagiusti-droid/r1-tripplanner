@@ -272,3 +272,93 @@ const TRIP = {
   ],
   departure: 'Nessuna visita. Keflavík circa 45 km · 45 min; carburante circa 3,4 L più il pieno secondo contratto, riconsegna auto e video finale. Prima luce circa alle 10:00: trasferimento al buio.'
 };
+
+// ---------- Dal documento del viaggio (Islanda_Muse.docx) ----------
+// Itinerari Google Maps del documento: sono loro a definire il percorso di ogni giornata.
+// L'app legge le tappe di questi link (origine → tappe → destinazione) e ne verifica la percorribilità.
+TRIP.gmaps = {
+ "1": [
+  [
+   "Itinerario giorno 1",
+   "https://www.google.com/maps/dir/?api=1&origin=Keflav%C3%ADk+International+Airport%2C+Iceland&destination=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&waypoints=Bridge+Between+Continents%2C+Iceland%7CGunnuhver%2C+Iceland%7CKr%C3%BDsuv%C3%ADkurkirkja%2C+Iceland%7CSelt%C3%BAn%2C+Kr%C3%BDsuv%C3%ADk%2C+Iceland%7CKleifarvatn%2C+Iceland&travelmode=driving"
+  ],
+  [
+   "Serata Reykjavík",
+   "https://www.google.com/maps/dir/?api=1&origin=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&destination=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&waypoints=Harpa%2C+Reykjav%C3%ADk%2C+Iceland%7CSun+Voyager%2C+Reykjav%C3%ADk%2C+Iceland%7CHallgr%C3%ADmskirkja%2C+Reykjav%C3%ADk%2C+Iceland%7CB%C3%A6jarins+Beztu%2C+Tryggvagata%2C+Reykjav%C3%ADk%2C+Iceland&travelmode=driving"
+  ]
+ ],
+ "2": [
+  [
+   "Itinerario giorno 2",
+   "https://www.google.com/maps/dir/?api=1&origin=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&destination=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&waypoints=Keri%C3%B0%2C+Iceland%7CGullfoss%2C+Iceland%7CGeysir%2C+Iceland%7CBr%C3%BAarfoss%2C+Iceland%7C%C3%9Eingvellir+National+Park%2C+Iceland&travelmode=driving"
+  ]
+ ],
+ "3": [
+  [
+   "Itinerario giorno 3",
+   "https://www.google.com/maps/dir/?api=1&origin=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&destination=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&waypoints=Dyrh%C3%B3laey%2C+Iceland%7CReynisfjara%2C+Iceland%7CV%C3%ADk+%C3%AD+M%C3%BDrdal%2C+Iceland%7CSk%C3%B3gafoss%2C+Iceland%7CKvernufoss%2C+Iceland%7CSeljalandsfoss%2C+Iceland&travelmode=driving"
+  ]
+ ],
+ "4": [
+  [
+   "Itinerario giorno 4",
+   "https://www.google.com/maps/dir/?api=1&origin=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&destination=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&waypoints=V%C3%AD%C3%B0gelmir%2C+Flj%C3%B3tstunga%2C+Iceland%7CHraunfossar%2C+Iceland%7CDeildartunguhver%2C+Iceland%7CKrauma%2C+Iceland%7CGr%C3%A1br%C3%B3k%2C+Iceland%7CBorgarnes%2C+Iceland&travelmode=driving"
+  ]
+ ],
+ "5": [
+  [
+   "Itinerario giorno 5",
+   "https://www.google.com/maps/dir/?api=1&origin=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&destination=Blue+Mountain+Apartments%2C+Ur%C3%B0arhvarf+2%2C+K%C3%B3pavogur%2C+Iceland&waypoints=Ytri+Tunga%2C+Iceland%7CB%C3%BA%C3%B0akirkja%2C+Iceland%7CArnarstapi%2C+Iceland%7CL%C3%B3ndrangar%2C+Iceland%7CDj%C3%BApal%C3%B3nssandur%2C+Iceland%7CSv%C3%B6%C3%B0ufoss%2C+Iceland%7CKirkjufell%2C+Iceland%7CGrundarfj%C3%B6r%C3%B0ur%2C+Iceland&travelmode=driving"
+  ]
+ ]
+};
+
+// Luoghi dei link Maps che non sono tappe dell'app (coordinate approssimate)
+TRIP.places = {
+  'bæjarins beztu': { name: 'Bæjarins Beztu', lat: 64.1484, lon: -21.9405 },
+  'grundarfjörður': { name: 'Grundarfjörður', lat: 64.9244, lon: -23.2563 }
+};
+
+// Schede e siti indicati dal documento per ogni tappa. commons = foto con licenza libera
+// citate dal documento (le altre foto della galleria arrivano da Wikimedia Commons vicino alla tappa).
+TRIP.links = (() => {
+  const IF = (p) => ['IslandaFacile', 'https://www.islandafacile.it/itinerario/' + p + '/'];
+  return {
+    bridge: [IF('il-ponte-tra-i-continenti-in-islanda'), ['Visit Reykjanes · geositi', 'https://www.visitreykjanes.is/en/destinations/nature/geosites']],
+    gunnuhver: [IF('gunnuhver-hot-springs')],
+    krysuvikurkirkja: [IF('krysuvikurkirkja')],
+    seltun: [IF('seltun-area-geotermale')],
+    kleifarvatn: [['Visit Reykjanes · geositi', 'https://www.visitreykjanes.is/en/destinations/nature/geosites']],
+    harpa: [IF('reykjavik'), ['Harpa · sito ufficiale', 'https://www.harpa.is/en/news/holidays']],
+    sunvoyager: [IF('reykjavik')],
+    hallgrimskirkja: [IF('reykjavik'), ['Hallgrímskirkja · orari', 'https://www.hallgrimskirkja.is/en-gb/opnunartimar']],
+    kerid: [IF('kerid-crater')],
+    gullfoss: [IF('gullfoss')],
+    geysir: [IF('geysir-strokkur')],
+    bruarfoss: [IF('bruarfoss')],
+    thingvellir: [IF('thingvellir')],
+    dyrholaey: [IF('dyrholaey')],
+    reynisfjara: [IF('reynisfjara-beach')],
+    vik: [IF('vik-i-myrdal')],
+    skogafoss: [IF('skogafoss')],
+    kvernufoss: [IF('kvernufoss')],
+    seljalandsfoss: [['IslandaFacile · Seljalandsfoss', 'https://www.islandafacile.it/itinerario/seljalandsfoss/'], ['IslandaFacile · Gljúfrabúi', 'https://www.islandafacile.it/itinerario/gljufrabui/']],
+    vidgelmir: [IF('vidgelmir'), ['The Cave · prenotazione', 'https://thecave.is/tours/']],
+    hraunfossar: [['IslandaFacile · Hraunfossar', 'https://www.islandafacile.it/itinerario/hraunfossar/'], ['IslandaFacile · Barnafoss', 'https://www.islandafacile.it/itinerario/barnafoss-la-cascata-dei-bambini/']],
+    deildartunguhver: [IF('deildartunguhver')],
+    krauma: [IF('krauma'), ['Krauma · orari', 'https://www.krauma.is/en/opening-hours']],
+    glanni: [IF('glanni-cascata')],
+    grabrok: [IF('grabrok')],
+    borgarnes: [['Visit West Iceland · Borgarnes', 'https://www.west.is/en/moya/toy/index/municipality/borgarnes']],
+    ytritunga: [IF('ytri-tunga')],
+    budakirkja: [IF('budakirkja')],
+    arnarstapi: [IF('arnarstapi-e-lo-stone-bridge')],
+    londrangar: [IF('londrangar')],
+    djupalonssandur: [IF('djupalonssandur')],
+    svodufoss: [IF('svodufoss')],
+    kirkjufell: [IF('kirkjufellsfoss'), ['IslandaFacile · Grundarfoss', 'https://www.islandafacile.it/itinerario/grundarfoss/'], ['IslandaFacile · Selvallafoss', 'https://www.islandafacile.it/itinerario/selvallafoss/']]
+  };
+})();
+TRIP.commons = {
+  kirkjufell: ['File:Aurora_Borealis_activity_on_top_of_the_Kirkjufell_mountain_in_September_2018.jpg']
+};

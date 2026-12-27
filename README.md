@@ -41,13 +41,18 @@ orari o note basta modificare quel file. Per ogni tappa ci sono descrizione, cos
 (le curiosità sono state aggiunte nell'app: spunti da verificare sul posto).
 
 **Verdetto di ogni tappa** (il peggiore tra strada e meteo):
-- **Strade:** un percorso OSRM per giornata (base → tappe → base, con la sera del giorno 1 da casa);
-  ogni tratto tra due tappe viene confrontato con lo stato Vegagerðin **attuale**: per i giorni futuri è un'indicazione.
+- **Strade:** il percorso è definito dai **link Google Maps del documento** (`TRIP.gmaps`): l'app legge origine,
+  tappe e destinazione di ogni link nell'ordine di Maps, ne traccia la geometria con OSRM (gratuito, senza chiave)
+  e confronta ogni tratto con lo stato Vegagerðin **attuale**: per i giorni futuri è un'indicazione. Le tappe che il
+  link non tocca (es. Glanni) sono controllate come deviazione dalla tappa precedente.
 - **Meteo:** previsione Open-Meteo nel punto della tappa all'ora di arrivo (disponibile circa 2 settimane prima).
 - **Sconsigliata:** strada chiusa, oppure raffiche ≥ 20 m/s, neve forte o temporale.
   **Con cautela:** neve/scivolosa/ghiaccio a chiazze, raffiche ≥ 13 m/s, neve o pioggia gelata. Altrimenti **Consigliata**.
 
-Ogni tappa ha *Apri in Google Maps* e *Strade dal punto precedente*; ogni giornata ha l'itinerario completo in Google Maps.
+Ogni tappa ha *Apri in Google Maps*, *Strade dal punto precedente*, una **galleria di 4 foto** e le schede indicate
+dal documento (IslandaFacile, siti ufficiali); ogni giornata apre gli stessi link Google Maps del documento.
+Le foto sono miniature di **Wikimedia Commons** con licenza libera (scattate vicino alla tappa o citate dal documento),
+mostrate con autore e licenza; non vengono copiate nel sito. Le foto del documento prese da altri siti restano come link.
 Quando una strada risulta chiusa, il pulsante *Vedi sulla mappa* la evidenzia nella sezione Strade con il suo stato attuale (anche se nel frattempo è stata riaperta).
 
 ## Spot per l'aurora

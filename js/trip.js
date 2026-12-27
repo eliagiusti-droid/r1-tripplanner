@@ -21,13 +21,62 @@ const Trip = {
   allStops() { return TRIP.days.flatMap((d) => d.stops.map((s) => Object.assign({ day: d }, s))); },
   stop(id) { return this.allStops().find((s) => s.id === id); },
   mapsUrl(s) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.maps || s.name + ', Iceland'); },
-  dayMapsUrl(d) {
-    const pts = this.waypoints(d).map((w) => `${w.lat},${w.lon}`);
-    return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + pts[0]
-      + '&destination=' + pts[pts.length - 1] + '&waypoints=' + encodeURIComponent(pts.slice(1, -1).join('|'));
+  // Link Google Maps del documento per la giornata: [[etichetta, url], ...]
+  dayLinks(d) {
+    const g = (TRIP.gmaps || {})[d.id];
+    if (g && g.length) return g;
+    const pts = this.fallbackWaypoints(d).map((w) => `${w.lat},${w.lon}`);
+    return [['Itinerario del giorno', 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + pts[0]
+      + '&destination=' + pts[pts.length - 1] + '&waypoints=' + encodeURIComponent(pts.slice(1, -1).join('|'))]];
   },
-  // Punti del percorso di una giornata: partenza → tappe (la sera del giorno 1 si passa da casa) → casa
-  waypoints(d) {
+  dayMapsUrl(d) { return this.dayLinks(d)[0][1]; },
+
+  // ---------- Percorso definito da Google Maps ----------
+  // Legge origine → tappe → destinazione dal link Google Maps del documento e riconosce ogni luogo
+  // (tappa dell'app, casa, aeroporto o luogo noto). È l'ordine di Maps a definire il percorso.
+  norm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ð/g, 'd').replace(/þ/g, 'th').replace(/æ/g, 'ae').replace(/ö/g, 'o'); },
+  tokens(t) {
+    const STOP = ['iceland', 'reykjavik', 'national', 'park', 'the', 'cave', 'beach', 'crater'];
+    return this.norm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP.includes(w));
+  },
+  matchPlace(text, d) {
+    const n = this.norm(text);
+    if (/blue mountain|urdarhvarf/.test(n)) return Object.assign({ id: 'base' }, TRIP.base);
+    if (/keflavik international|airport/.test(n)) return Object.assign({ id: 'airport' }, TRIP.airport);
+    const tk = this.tokens(text.split(',')[0]);
+    let best = null, score = 0;
+    const cand = d.stops.concat(this.allStops().filter((s) => s.day.id !== d.id));
+    cand.forEach((s) => {
+      const st = this.tokens(s.name + ' ' + s.id);
+      const sc = tk.filter((w) => st.some((x) => x === w || (w.length >= 5 && (x.startsWith(w) || w.startsWith(x))))).length;
+      if (sc > score) { score = sc; best = s; }
+    });
+    if (best) return best;
+    for (const [k, pl] of Object.entries(TRIP.places || {})) if (n.includes(this.norm(k))) return Object.assign({ id: 'place:' + k }, pl);
+    return null;
+  },
+  gmapsRoute(url, d) {
+    let q;
+    try { q = new URL(url).searchParams; } catch (e) { return null; }
+    const names = [q.get('origin')].concat((q.get('waypoints') || '').split('|').filter(Boolean), [q.get('destination')]).filter(Boolean);
+    const pts = names.map((nm) => ({ nm, p: this.matchPlace(nm, d) }));
+    pts.filter((x) => !x.p).forEach((x) => console.warn('Luogo del link Maps non riconosciuto:', x.nm));
+    return pts.filter((x) => x.p).map((x) => Object.assign({ gname: x.nm.replace(/, Iceland$/, '') }, x.p));
+  },
+  // Percorsi della giornata: uno per ogni link Maps del documento
+  routes(d) {
+    const g = (TRIP.gmaps || {})[d.id];
+    if (!g) return [{ label: 'Itinerario', pts: this.fallbackWaypoints(d), google: false }];
+    return g.map(([label, url]) => ({ label, url, pts: this.gmapsRoute(url, d) || [], google: true }));
+  },
+  // Tappe dell'app che il link Maps non tocca (es. Glanni): deviazione dalla tappa precedente
+  sideStops(d) {
+    const inRoute = new Set(this.routes(d).flatMap((r) => r.pts.map((p) => p.id)));
+    return d.stops.map((s, i) => ({ s, prev: d.stops.slice(0, i).reverse().find((x) => inRoute.has(x.id)) }))
+      .filter((x) => !inRoute.has(x.s.id));
+  },
+  // Senza link: partenza → tappe (la sera del giorno 1 si passa da casa) → casa
+  fallbackWaypoints(d) {
     const base = Object.assign({ id: 'base' }, TRIP.base), out = [d.start === 'airport' ? Object.assign({ id: 'airport' }, TRIP.airport) : base];
     let wasEvening = false;
     d.stops.forEach((s) => { if (s.evening && !wasEvening) { out.push(base); wasEvening = true; } out.push(s); });
@@ -79,23 +128,34 @@ const Trip = {
   async loadRoads(force) {
     if (!force && Object.keys(this.roads).length && Date.now() - this.roadsAt < 15 * 60e3) return;
     if (!(await Roads.load())) { this.roadsError = Roads.error || 'dati strade non disponibili'; return; }
-    for (const d of TRIP.days) {
-      const wp = this.waypoints(d);
-      try {
-        const url = 'https://router.project-osrm.org/route/v1/driving/' + wp.map((w) => `${w.lon},${w.lat}`).join(';')
-          + '?overview=false&steps=true&geometries=geojson';
-        const r = await fetch(url);
-        const j = await r.json();
-        if (j.code !== 'Ok') throw new Error(j.message || j.code);
-        const legs = {};
-        j.routes[0].legs.forEach((leg, i) => {
-          const to = wp[i + 1]; if (!to || to.id === 'base') return;
-          const coords = leg.steps.flatMap((st) => st.geometry.coordinates);
-          legs[to.id] = Object.assign({ km: leg.distance / 1000, min: leg.duration / 60, from: wp[i] }, Roads.evalCoords(coords));
-        });
-        this.roads[d.id] = { legs };
-      } catch (e) { this.roads[d.id] = { legs: {}, error: e.message }; }
+    const stopIds = new Set(this.allStops().map((s) => s.id));
+    const osrm = async (wp) => {
+      const url = 'https://router.project-osrm.org/route/v1/driving/' + wp.map((w) => `${w.lon},${w.lat}`).join(';')
+        + '?overview=false&steps=true&geometries=geojson';
+      const r = await fetch(url);
+      const j = await r.json();
+      if (j.code !== 'Ok') throw new Error(j.message || j.code);
       await new Promise((ok) => setTimeout(ok, 400)); // servizio dimostrativo: richieste distanziate
+      return j.routes[0].legs;
+    };
+    const evalLeg = (leg, from, extra) => Object.assign({ km: leg.distance / 1000, min: leg.duration / 60, from }, extra,
+      Roads.evalCoords(leg.steps.flatMap((st) => st.geometry.coordinates)));
+    for (const d of TRIP.days) {
+      const legs = {}, errors = [];
+      for (const rt of this.routes(d)) {
+        if (rt.pts.length < 2) continue;
+        try {
+          (await osrm(rt.pts)).forEach((leg, i) => {
+            const to = rt.pts[i + 1];
+            if (to && stopIds.has(to.id) && !legs[to.id]) legs[to.id] = evalLeg(leg, rt.pts[i], { google: rt.google, label: rt.label });
+          });
+        } catch (e) { errors.push(e.message); }
+      }
+      for (const { s, prev } of this.sideStops(d)) {
+        const from = prev || (d.start === 'airport' ? Object.assign({ id: 'airport' }, TRIP.airport) : Object.assign({ id: 'base' }, TRIP.base));
+        try { legs[s.id] = evalLeg((await osrm([from, s]))[0], from, { side: true }); } catch (e) { errors.push(e.message); }
+      }
+      this.roads[d.id] = { legs, error: errors[0] };
     }
     this.roadsAt = Date.now();
     this.roadsError = null;
@@ -189,7 +249,8 @@ const Trip = {
           <dt>Costi</dt><dd>${escH(d.costs)}</dd>
           <dt>Aurora</dt><dd>${escH(d.aurora)}</dd>
         </dl>
-        <a class="btn ghost maps-btn" href="${this.dayMapsUrl(d)}" target="_blank" rel="noopener">🗺️ Itinerario del giorno in Google Maps</a>
+        ${this.dayLinks(d).map(([label, url]) => `<a class="btn ghost maps-btn" href="${escH(url)}" target="_blank" rel="noopener">🗺️ ${escH(label)} in Google Maps</a>`).join('')}
+        <p class="route-note">Il percorso è quello dei link Google Maps del documento; l'app ne controlla i tratti con i dati Vegagerðin.${this.sideStops(d).length ? ' Non nel link Maps: ' + this.sideStops(d).map((x) => escH(x.s.name)).join(', ') + ' (deviazione dalla tappa precedente).' : ''}</p>
       </div>`;
     const tiles = d.stops.map((s, i) => {
       const st = Object.assign({ day: d }, s), v = this.verdict(st), w = this.wx && this.wx[s.id];
@@ -221,6 +282,7 @@ const Trip = {
       <div class="verdict ${v.level === 'no' ? 'closed' : v.level === 'caution' ? 'warn' : 'ok'}">
         <div class="v-title" style="color:${this.VERDICT[v.level].color}">${this.VERDICT[v.level].label}</div>
         <div class="v-row"><b>Strade</b><span>${escH(roadTxt)}${L ? ` <small>· ${Math.round(L.km)} km da ${escH(L.from.id === 'base' ? 'casa' : L.from.name)}</small>` : ''}</span></div>
+        ${L ? `<div class="v-row"><b>Percorso</b><span>${L.side ? 'deviazione dalla tappa precedente: non è nel link Maps del documento' : 'come da ' + escH(L.label || 'itinerario') + ' Google Maps (documento)'}</span></div>` : ''}
         <div class="v-row"><b>Meteo ${s.time}</b><span>${wxTxt}</span></div>
         ${L ? Roads.closedButton(L.runs) + Roads.nearButton(L.near) : ''}
       </div>
@@ -232,10 +294,62 @@ const Trip = {
       <p class="poi-desc">${escH(s.desc)}</p>
       ${s.facts && s.facts.length ? '<h3 class="poi-h">Curiosità</h3>' + list(s.facts) : ''}
       ${s.tips && s.tips.length ? '<h3 class="poi-h">Cose da sapere</h3>' + list(s.tips) : ''}
+      <h3 class="poi-h">Foto</h3>
+      <div class="gallery" id="poi-gallery"><p class="gal-wait">Carico le foto da Wikimedia Commons…</p></div>
+      ${(TRIP.links && TRIP.links[s.id] || []).length ? '<h3 class="poi-h">Schede e fonti dal documento</h3><div class="poi-links">'
+        + TRIP.links[s.id].map(([t, u]) => `<a class="poi-link" href="${escH(u)}" target="_blank" rel="noopener"><span>📖 ${escH(t)}</span><small>${escH(new URL(u).hostname.replace(/^www\./, ''))} ›</small></a>`).join('')
+        + `<a class="poi-link" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(s.name.split(' e ')[0] + ' Iceland winter')}" target="_blank" rel="noopener"><span>🔎 Altre foto invernali</span><small>Google Immagini ›</small></a></div>` : ''}
       <div class="poi-actions">
         <a class="btn primary" href="${this.mapsUrl(s)}" target="_blank" rel="noopener">📍 Apri in Google Maps</a>
         <button class="btn ghost" id="poi-route">🛣️ Strade dal punto precedente</button>
       </div>
       <p class="sheet-note">Le curiosità sono state aggiunte all'app e vanno prese come spunti; orari e prezzi vengono dal documento del viaggio (dicembre 2026).</p>`;
+    this.loadGallery(s);
+  },
+
+  // ---------- Galleria foto (Wikimedia Commons, licenze libere, con autore e licenza) ----------
+  // Le foto non vengono copiate: si mostrano le miniature ospitate da Commons e ogni foto apre la sua pagina.
+  COMMONS: 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=480&iiextmetadatafilter=Artist|LicenseShortName',
+  async commonsQuery(params) {
+    const r = await fetch(this.COMMONS + '&' + params);
+    const j = await r.json();
+    return Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+  },
+  photoOf(p) {
+    const ii = p.imageinfo && p.imageinfo[0];
+    if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || !ii.thumburl) return null;
+    const m = ii.extmetadata || {}, txt = (v) => String((v && v.value) || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    return { title: p.title, thumb: ii.thumburl, page: ii.descriptionurl, author: txt(m.Artist).slice(0, 60) || 'autore su Commons', license: txt(m.LicenseShortName) || 'licenza su Commons' };
+  },
+  async photos(s) {
+    const key = 'gal:' + s.id, c = Cache.get(key);
+    if (c && Date.now() - c.at < 7 * 864e5 && c.list.length) return c.list;
+    const tk = this.tokens(s.name + ' ' + s.id), seen = new Set(), list = [];
+    const add = (p) => { const x = p && this.photoOf(p); if (x && !seen.has(x.title)) { seen.add(x.title); list.push(x); } };
+    const pinned = (TRIP.commons || {})[s.id];
+    if (pinned) (await this.commonsQuery('titles=' + encodeURIComponent(pinned.join('|')))).forEach(add);
+    // foto scattate vicino alla tappa: prima quelle col nome del luogo nel titolo, preferendo inverno/neve/aurora
+    const near = await this.commonsQuery(`generator=geosearch&ggscoord=${s.lat}|${s.lon}&ggsradius=1500&ggslimit=40&ggsnamespace=6`);
+    const score = (p) => { const t = this.norm(p.title); return tk.filter((w) => t.includes(w)).length * 2 + (/winter|snow|aurora|ice|vetur|january|december/.test(t) ? 1 : 0); };
+    near.filter((p) => score(p) >= 2).sort((a, b) => score(b) - score(a)).forEach(add);
+    if (list.length < 4) (await this.commonsQuery('generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=' + encodeURIComponent(s.name.split(' e ')[0].replace(/[()]/g, '') + ' Iceland filetype:bitmap'))).forEach(add);
+    if (list.length < 4) near.forEach(add);
+    const out = list.slice(0, 4);
+    if (out.length) Cache.set(key, { at: Date.now(), list: out });
+    return out;
+  },
+  async loadGallery(s) {
+    const $g = document.getElementById('poi-gallery');
+    let list;
+    try { list = await this.photos(s); } catch (e) { list = null; }
+    if (this.poi !== s || !$g.isConnected) return;
+    if (!list || !list.length) {
+      $g.innerHTML = `<p class="gal-wait">${list ? 'Nessuna foto libera trovata per questa tappa.' : 'Foto non disponibili offline.'} Usa i link qui sotto.</p>`;
+      return;
+    }
+    $g.innerHTML = list.map((p) => `<a class="gal-item" href="${escH(p.page)}" target="_blank" rel="noopener">
+        <img src="${escH(p.thumb)}" alt="${escH(p.title.replace(/^File:|\.\w+$/g, '').replace(/_/g, ' '))}" loading="lazy" referrerpolicy="no-referrer">
+        <span class="gal-cap">© ${escH(p.author)} · ${escH(p.license)}</span></a>`).join('')
+      + '<p class="gal-src">Foto da Wikimedia Commons con licenza libera: tocca una foto per autore e licenza completi.</p>';
   }
 };

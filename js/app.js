@@ -166,7 +166,8 @@
     const cb = e.target.closest('[data-closed]');
     if (cb) { show('roads'); Roads.highlight(cb.dataset.closed.split(',')); return; }
     if (!e.target.closest('#poi-route')) return;
-    const s = Trip.poi, wp = Trip.waypoints(s.day), i = wp.findIndex((w) => w.id === s.id), prev = wp[i - 1] || TRIP.base;
+    const s = Trip.poi, leg = Trip.roadLevel(s).leg;
+    const prev = leg ? leg.from : (Trip.routes(s.day).map((r) => r.pts[r.pts.findIndex((w) => w.id === s.id) - 1]).find(Boolean) || TRIP.base);
     show('roads');
     Roads.from = { lat: prev.lat, lon: prev.lon, name: prev.id === 'base' ? 'Casa (Kópavogur)' : prev.name };
     $('roads-from').value = Roads.from.name;
