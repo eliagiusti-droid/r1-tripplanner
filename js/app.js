@@ -344,6 +344,7 @@
       Object.assign(cur, { lat: g.lat, lon: g.lon, acc: g.acc, at: g.at });
       if (MapView.map) MapView.setMarker(cur);
       if (AuroraMap.map) AuroraMap.setMarker(cur);
+      Dinner.updateMe();
       paintPlace(cur);
     }
   });

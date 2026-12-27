@@ -222,6 +222,12 @@ const Dinner = {
     this.markers = {};
     this.fitNext = true;
   },
+  // Punto blu "Tu" che segue il GPS mentre la schermata è aperta
+  updateMe() {
+    if (!this.map || !App.pos) return;
+    if (this.me) this.me.setLatLng([App.pos.lat, App.pos.lon]);
+    else this.me = L.circleMarker([App.pos.lat, App.pos.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#4a90e2', fillOpacity: 1 }).addTo(this.map).bindTooltip('Tu');
+  },
   drawMap(list) {
     if (!this.map) return;
     Object.values(this.markers).forEach((m) => this.map.removeLayer(m));
@@ -234,8 +240,7 @@ const Dinner = {
         + `<a class="sp-photo-link" href="#" data-card="${x.id}">Vedi la scheda ›</a>`, { className: 'road-pop', maxWidth: 240 });
       this.markers[x.id] = m;
     });
-    if (this.me) this.map.removeLayer(this.me);
-    if (App.pos) this.me = L.circleMarker([App.pos.lat, App.pos.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#4a90e2', fillOpacity: 1 }).addTo(this.map).bindTooltip('Tu');
+    this.updateMe();
     if (this.fitNext && list.length) {
       // inquadra il centro: i posti fuori città (IKEA) solo se sono gli unici del filtro
       const city = list.filter((x) => !x.near);
