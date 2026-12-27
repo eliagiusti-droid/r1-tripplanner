@@ -27,6 +27,9 @@
     if (name === 'aurora-b') Aurora.renderB();
     if (name === 'aurora-spots') Spots.open();
     if (name === 'loc') Loc.open();
+    if (name === 'trip') { Trip.renderList(); Trip.load().then(() => { Trip.renderList(); tripTile(); if (current === 'trip-day') Trip.renderDay(); }); }
+    if (name === 'trip-day') Trip.renderDay();
+    if (name === 'trip-poi') Trip.renderPoi();
     if (name === 'roads') { Roads.init(App.pos); Roads.show(); Roads.refresh(App.pos).then(roadsTile); }
     if (name !== 'map') MapView.stopPlay();
     if (name !== 'aurora-map') AuroraMap.stopPlay();
@@ -136,6 +139,39 @@
     const tr = e.target.closest('tr[data-n]'); if (tr) Spots.focus(+tr.dataset.n);
   });
 
+  // ---------- Itinerario ----------
+  function tripTile() {
+    const today = new Date().toISOString().slice(0, 10), days = TRIP.days;
+    const cur = days.find((d) => d.date === today), next = days.find((d) => d.date > today) ;
+    const d = cur || next;
+    if (!d) { $('t-trip').textContent = 'Viaggio concluso'; $('t-trip-sub').textContent = 'Buon rientro!'; return; }
+    const dv = Trip.dayVerdict(d), v = Trip.VERDICT[dv.level];
+    if (cur) $('t-trip').textContent = `Oggi · Giorno ${d.id}: ${d.title}`;
+    else {
+      const n = Math.round((new Date(d.date + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 864e5);
+      $('t-trip').textContent = d.id === 1 ? `Si parte tra ${n} giorn${n === 1 ? 'o' : 'i'}` : `Domani · Giorno ${d.id}: ${d.title}`;
+    }
+    $('t-trip-sub').innerHTML = `${cur || d.id !== 1 ? '' : 'Giorno 1: ' + escH(d.title) + ' · '}<span style="color:${v.color}">${v.label}</span>`;
+  }
+  $('trip-rules').innerHTML = TRIP.info.concat(TRIP.rules).map((x) => `<p>${escH(x)}</p>`).join('');
+  $('trip-days').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-day]'); if (!b) return;
+    Trip.day = TRIP.days.find((d) => d.id === +b.dataset.day); show('trip-day');
+  });
+  $('trip-day-body').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-poi]'); if (!b) return;
+    Trip.poi = Trip.stop(b.dataset.poi); show('trip-poi');
+  });
+  $('trip-poi-body').addEventListener('click', (e) => {
+    if (!e.target.closest('#poi-route')) return;
+    const s = Trip.poi, wp = Trip.waypoints(s.day), i = wp.findIndex((w) => w.id === s.id), prev = wp[i - 1] || TRIP.base;
+    show('roads');
+    Roads.from = { lat: prev.lat, lon: prev.lon, name: prev.id === 'base' ? 'Casa (Kópavogur)' : prev.name };
+    $('roads-from').value = Roads.from.name;
+    Roads.setTo({ lat: s.lat, lon: s.lon, name: s.name });
+  });
+  async function loadTrip() { await Trip.load(); tripTile(); }
+
   // ---------- Strade ----------
   function roadsTile() {
     if (!Roads.status) return;
@@ -214,6 +250,7 @@
     MapView.moveTo(pos);
     AuroraMap.moveTo(pos);
     loadRoads();
+    tripTile(); loadTrip();
     loadAurora(current.startsWith('aurora')).then(() => {
       if (current === 'aurora') Aurora.renderA();
       if (current === 'aurora-b') Aurora.renderB();

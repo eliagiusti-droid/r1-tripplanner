@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="19">
+<meta name="app-version" content="20">
 <meta name="theme-color" content="#183059">
 <meta name="description" content="Meteo, aurora boreale e strade per il viaggio">
 <!-- Installabile come app (Android: "Installa app"; iPhone: Condividi → "Aggiungi alla schermata Home") -->
-<link rel="manifest" href="manifest.webmanifest?v=19">
-<link rel="icon" href="icons/icon-192.png?v=19">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=19">
+<link rel="manifest" href="manifest.webmanifest?v=20">
+<link rel="icon" href="icons/icon-192.png?v=20">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=20">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trip">
 <title>Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=19">
-<link rel="stylesheet" href="css/app.css?v=19">
+<link rel="stylesheet" href="lib/leaflet.css?v=20">
+<link rel="stylesheet" href="css/app.css?v=20">
 </head>
 <body>
 <div id="app">
@@ -29,6 +29,11 @@
       <div class="home-src" id="home-src">&nbsp;</div>
     </header>
     <div class="tiles" id="tiles">
+      <button class="tile tile-wide" data-go="trip">
+        <span class="tile-name">Itinerario · 1–6 gennaio</span>
+        <span class="tile-big tile-trip" id="t-trip">—</span>
+        <span class="tile-sub" id="t-trip-sub">—</span>
+      </button>
       <button class="tile" data-go="meteo">
         <span class="tile-name">Meteo</span>
         <span class="tile-big"><span id="t-meteo-ico"></span><span id="t-meteo">--°</span></span>
@@ -100,6 +105,40 @@
       </div>
     </div>
     <div id="map-msg" class="map-msg">Caricamento mappa…</div>
+  </section>
+
+  <!-- ITINERARIO: le giornate -->
+  <section id="screen-trip" class="screen">
+    <header class="bar">
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
+      <span class="bar-title">Itinerario · 1–6 gennaio</span>
+      <span></span>
+    </header>
+    <div class="trip-scroll">
+      <div id="trip-days" class="trip-days"></div>
+      <details class="tnote trip-rules"><summary>Regole pratiche, luce e prenotazioni</summary><div id="trip-rules"></div></details>
+      <p class="sheet-note" id="trip-note"></p>
+    </div>
+  </section>
+
+  <!-- ITINERARIO: una giornata -->
+  <section id="screen-trip-day" class="screen">
+    <header class="bar">
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
+      <span class="bar-title" id="trip-day-title">Giorno</span>
+      <span></span>
+    </header>
+    <div class="trip-scroll" id="trip-day-body"></div>
+  </section>
+
+  <!-- ITINERARIO: un punto di interesse -->
+  <section id="screen-trip-poi" class="screen">
+    <header class="bar">
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
+      <span class="bar-title" id="trip-poi-title">Tappa</span>
+      <span></span>
+    </header>
+    <div class="trip-scroll" id="trip-poi-body"></div>
   </section>
 
   <!-- STRADE -->
@@ -223,14 +262,16 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=19"></script>
-<script src="js/common.js?v=19"></script>
-<script src="js/astro.js?v=19"></script>
-<script src="js/meteo.js?v=19"></script>
-<script src="js/aurora.js?v=19"></script>
-<script src="js/map.js?v=19"></script>
-<script src="js/roads.js?v=19"></script>
-<script src="js/spots.js?v=19"></script>
-<script src="js/app.js?v=19"></script>
+<script src="lib/leaflet.js?v=20"></script>
+<script src="js/common.js?v=20"></script>
+<script src="js/astro.js?v=20"></script>
+<script src="js/meteo.js?v=20"></script>
+<script src="js/aurora.js?v=20"></script>
+<script src="js/map.js?v=20"></script>
+<script src="js/roads.js?v=20"></script>
+<script src="js/spots.js?v=20"></script>
+<script src="js/trip-data.js?v=20"></script>
+<script src="js/trip.js?v=20"></script>
+<script src="js/app.js?v=20"></script>
 </body>
 </html>

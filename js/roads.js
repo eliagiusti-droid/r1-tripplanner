@@ -156,18 +156,21 @@ const Roads = {
     const j = await r.json();
     if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw new Error('nessun percorso trovato su strada');
     // Valuta tutte le alternative e scegli la prima senza tratti chiusi
-    const evald = j.routes.map((rt, i) => {
-      let runs = this.matchRoute(rt.geometry.coordinates).map((x) => {
-        if (!x.id) return Object.assign(x, { level: 'none' });
-        const s = this.seg(x.id), g = this.byId[x.id] || {};
-        return Object.assign(x, s, { road: g.road || '', name: s.name || g.name || '' });
-      });
-      runs = this.compact(runs);
-      const worst = runs.reduce((m, x) => Math.max(m, (this.LEVELS[x.level] || { rank: -1 }).rank), -1);
-      return { i, rt, runs, worst, km: rt.distance / 1000, min: rt.duration / 60 };
-    });
+    const evald = j.routes.map((rt, i) => Object.assign({ i, rt, km: rt.distance / 1000, min: rt.duration / 60 }, this.evalCoords(rt.geometry.coordinates)));
     const best = evald.find((e) => e.worst < 3) || evald[0];
     return { best, shortest: evald[0], all: evald };
+  },
+
+  // Stato dei tratti Vegagerðin lungo una linea [[lon,lat],…]: elenco compatto e livello peggiore
+  evalCoords(coords) {
+    let runs = this.matchRoute(coords).map((x) => {
+      if (!x.id) return Object.assign(x, { level: 'none' });
+      const s = this.seg(x.id), g = this.byId[x.id] || {};
+      return Object.assign(x, s, { road: g.road || '', name: s.name || g.name || '' });
+    });
+    runs = this.compact(runs);
+    const worst = runs.reduce((m, x) => Math.max(m, (this.LEVELS[x.level] || { rank: -1 }).rank), -1);
+    return { runs, worst };
   },
 
   // Rende leggibile l'elenco dei tratti:

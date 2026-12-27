@@ -18,7 +18,8 @@ L'app si apre anche senza rete, con gli ultimi dati salvati.
 
 | Sezione | Cosa fa |
 |---|---|
-| **Home** | Riquadri Meteo, Aurora, Strade, Posizione |
+| **Home** | Riquadri Itinerario, Meteo, Aurora, Strade, Posizione |
+| **Itinerario** | Le 5 giornate del viaggio (1–5 gennaio 2027), le tappe di ogni giorno e la scheda di ogni tappa con curiosità, cose da sapere e link a Google Maps; ogni giornata e tappa ha un verdetto Consigliata / Con cautela / Sconsigliata |
 | **Meteo** | Condizioni attuali, prossime 24 ore e i 5 giorni successivi (striscia da scorrere in orizzontale); raffiche ≥ 13 m/s in terracotta, ≥ 20 m/s evidenziate |
 | **Mappa meteo** | Nuvole, pioggia e neve per 24 ore: cursore del tempo, ‹ › e ▶ per l'animazione |
 | **Aurora** | Riepilogo → Ora per ora → Mappa → Spot (swipe orizzontale o puntini in alto) |
@@ -32,6 +33,21 @@ Il tasto ‹ e il tasto "indietro" del telefono tornano alla schermata precedent
 GPS del telefono, aggiornato mentre l'app è aperta: spostamenti piccoli aggiornano il punto sulle mappe,
 oltre 3 km (o ogni 20 minuti) si ricaricano meteo e aurora.
 Ordine delle fonti: città scelta a mano → GPS → connessione internet (approssimativa) → ultima nota → Reykjavík.
+
+## Itinerario
+
+Programma del viaggio in `js/trip-data.js` (dal documento "Islanda 1–6 gennaio 2027"): per cambiare tappe,
+orari o note basta modificare quel file. Per ogni tappa ci sono descrizione, cose da sapere, prezzi e curiosità
+(le curiosità sono state aggiunte nell'app: spunti da verificare sul posto).
+
+**Verdetto di ogni tappa** (il peggiore tra strada e meteo):
+- **Strade:** un percorso OSRM per giornata (base → tappe → base, con la sera del giorno 1 da casa);
+  ogni tratto tra due tappe viene confrontato con lo stato Vegagerðin **attuale**: per i giorni futuri è un'indicazione.
+- **Meteo:** previsione Open-Meteo nel punto della tappa all'ora di arrivo (disponibile circa 2 settimane prima).
+- **Sconsigliata:** strada chiusa, oppure raffiche ≥ 20 m/s, neve forte o temporale.
+  **Con cautela:** neve/scivolosa/ghiaccio a chiazze, raffiche ≥ 13 m/s, neve o pioggia gelata. Altrimenti **Consigliata**.
+
+Ogni tappa ha *Apri in Google Maps* e *Strade dal punto precedente*; ogni giornata ha l'itinerario completo in Google Maps.
 
 ## Spot per l'aurora
 
@@ -80,6 +96,7 @@ Open-Meteo (meteo, nuvole, ricerca città) · NOAA SWPC (Kp, OVATION) · Vegager
 - `index.html` – l'app · `css/app.css` – stile (palette #183059 #abb557 #d7816a #694a38 #7c9299)
 - `js/common.js` – funzioni condivise e posizione · `js/meteo.js` – meteo · `js/aurora.js` – aurora
 - `js/astro.js` – sole, luna, latitudine geomagnetica (calcolo locale) · `js/map.js` – mappe ora per ora
+- `js/trip-data.js` – programma del viaggio · `js/trip.js` – sezione Itinerario
 - `js/roads.js` – strade e percorsi · `tools/roads.py` + `.github/workflows/roads.yml` – dati strade ogni 15 minuti
 - `js/app.js` – navigazione, GPS, installazione
 - `manifest.webmanifest`, `sw.js`, `icons/` – installazione come app e funzionamento offline
