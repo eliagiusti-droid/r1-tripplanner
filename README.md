@@ -18,7 +18,10 @@ L'app si apre anche senza rete, con gli ultimi dati salvati.
 
 | Sezione | Cosa fa |
 |---|---|
-| **Home** | Riquadri Itinerario, Meteo, Aurora, Strade, Posizione |
+| **Home** | Meteo di oggi (temperatura, max/min, raffiche, alba/tramonto, prossime 12 ore) e in basso le 5 giornate dell'itinerario; in alto a destra il tasto **Strumenti** |
+| **Strumenti** | Meteo, Aurora, Strade, Valuta, Traduttore, Posizione |
+| **Valuta** | Convertitore €/ISK (anche USD, GBP, CHF) con cambio BCE (Frankfurter, riserva ExchangeRate-API, offline il cambio del documento), importi veloci e divisione in 4 |
+| **Traduttore** | Italiano ⇄ islandese/inglese con MyMemory (gratuito) + frasi utili con pronuncia, anche offline |
 | **Itinerario** | Le 5 giornate del viaggio (1–5 gennaio 2027), le tappe di ogni giorno e la scheda di ogni tappa con curiosità, cose da sapere e link a Google Maps; ogni giornata e tappa ha un verdetto Consigliata / Con cautela / Sconsigliata |
 | **Meteo** | Condizioni attuali, prossime 24 ore e i 5 giorni successivi (striscia da scorrere in orizzontale); raffiche ≥ 13 m/s in terracotta, ≥ 20 m/s evidenziate |
 | **Mappa meteo** | Nuvole, pioggia e neve per 24 ore: cursore del tempo, ‹ › e ▶ per l'animazione |
@@ -95,7 +98,7 @@ della previsione NOAA a 27 giorni (`27-day-outlook.txt`), meno precisa, e la sch
 
 ## Fonti dati (gratuite)
 
-Open-Meteo (meteo, nuvole, ricerca città) · NOAA SWPC (Kp, OVATION) · Vegagerðin (strade) · OSRM (percorsi) · OpenStreetMap (sfondo mappe) · BigDataCloud (nome della località).
+Open-Meteo (meteo, nuvole, ricerca città) · NOAA SWPC (Kp, OVATION) · Vegagerðin (strade) · OSRM (percorsi) · OpenStreetMap (sfondo mappe) · BigDataCloud (nome della località) · Frankfurter/BCE e ExchangeRate-API (cambi) · MyMemory (traduzioni) · Wikimedia Commons (foto).
 
 ## File
 

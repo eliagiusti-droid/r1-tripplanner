@@ -1,8 +1,9 @@
 // Navigazione tra schermate (web app per telefono)
 //
-// HOME (riquadri) → Meteo → Mappa meteo
-//                → Aurora: Riepilogo ⇄ Ora per ora ⇄ Mappa   (swipe orizzontale o puntini)
-//                → Posizione
+// HOME (meteo di oggi + itinerari) → Itinerario → giornata → tappa
+//      tasto Strumenti → Meteo → Mappa meteo
+//                      → Aurora: Riepilogo ⇄ Ora per ora ⇄ Mappa   (swipe orizzontale o puntini)
+//                      → Strade · Valuta · Traduttore · Posizione
 // ‹ e il tasto "indietro" del telefono tornano alla schermata precedente.
 (function () {
   let current = 'home';
@@ -29,6 +30,8 @@
     if (name === 'loc') Loc.open();
     if (name === 'trip') { Trip.renderList(); Trip.load().then(() => { Trip.renderList(); tripTile(); if (current === 'trip-day') Trip.renderDay(); }); }
     if (name === 'trip-day') Trip.renderDay();
+    if (name === 'fx') FX.open();
+    if (name === 'tr') Translate.renderDirs();
     if (name === 'trip-poi') Trip.renderPoi();
     if (name === 'roads') { Roads.init(App.pos); Roads.show(); Roads.refresh(App.pos).then(roadsTile); }
     if (name !== 'map') MapView.stopPlay();
@@ -53,7 +56,30 @@
     $('t-meteo-ico').innerHTML = ico;
     $('t-meteo').textContent = Math.round(d.current.temperature_2m) + '°';
     $('t-meteo-sub').textContent = desc + ' · ' + Math.round(d.current.wind_gusts_10m) + ' m/s';
+    homeWeather(d, offline);
   };
+
+  // Home: meteo e temperature di oggi
+  function homeWeather(d, offline) {
+    const c = d.current, dd = d.daily || {}, h = d.hourly;
+    const [ico, desc] = wmo(c.weather_code);
+    $('h-ico').innerHTML = ico;
+    $('h-temp').textContent = Math.round(c.temperature_2m) + '°';
+    $('h-desc').textContent = desc;
+    const hasD = dd.time && dd.temperature_2m_max;
+    $('h-mm').innerHTML = hasD ? `Max <b>${Math.round(dd.temperature_2m_max[0])}°</b> · Min <b>${Math.round(dd.temperature_2m_min[0])}°</b>` : '&nbsp;';
+    const f = [`Percepita ${Math.round(c.apparent_temperature)}°`,
+      `Raffiche <span class="w ${windClass(c.wind_gusts_10m)}">${Math.round(c.wind_gusts_10m)} m/s</span>`];
+    if (hasD && dd.precipitation_sum) f.push((dd.precipitation_sum[0] ?? 0) < 0.1 ? 'Niente pioggia' : `${dd.precipitation_sum[0].toFixed(1)} mm oggi`);
+    if (dd.sunrise && dd.sunrise[0]) f.push(`☀︎ ${hhmm(dd.sunrise[0])}–${hhmm(dd.sunset[0])}`);
+    if (offline) f.push('offline');
+    $('h-facts').innerHTML = f.map((x) => `<span>${x}</span>`).join('');
+    let hrs = '';
+    for (let i = 0; i < Math.min(h.time.length, 12); i++) {
+      hrs += `<span class="th"><small>${i ? hhmm(h.time[i]) : 'Ora'}</small>${wmo(h.weather_code[i])[0]}<b>${h.temperature_2m[i] == null ? '–' : Math.round(h.temperature_2m[i]) + '°'}</b></span>`;
+    }
+    $('h-hours').innerHTML = hrs;
+  }
 
   // ---------- Aurora ----------
   function auroraTile() {
@@ -152,7 +178,25 @@
       $('t-trip').textContent = d.id === 1 ? `Si parte tra ${n} giorn${n === 1 ? 'o' : 'i'}` : `Domani · Giorno ${d.id}: ${d.title}`;
     }
     $('t-trip-sub').innerHTML = `${cur || d.id !== 1 ? '' : 'Giorno 1: ' + escH(d.title) + ' · '}<span style="color:${v.color}">${v.label}</span>`;
+    homeDays(cur);
   }
+  // Home: le giornate del viaggio, da aprire direttamente
+  function homeDays(cur) {
+    $('home-days').innerHTML = TRIP.days.map((d) => {
+      const dv = Trip.dayVerdict(d);
+      return `<button class="hday${cur && cur.id === d.id ? ' now' : ''}" data-day="${d.id}">
+        <span class="hday-n">${d.emoji}<b>${d.id}</b></span>
+        <span class="hday-main"><span class="hday-date">${Trip.dayLabel(d)}</span><span class="hday-title">${escH(d.title)}</span></span>
+        ${Trip.badge(dv.level, true)}</button>`;
+    }).join('');
+  }
+  $('home-days').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-day]'); if (!b) return;
+    Trip.day = TRIP.days.find((d) => d.id === +b.dataset.day); show('trip-day');
+  });
+  $('t-trip-box').addEventListener('click', () => show('trip'));
+  FX.init(); Translate.init();
+  FX.load().then(() => FX.render());
   $('trip-rules').innerHTML = TRIP.info.concat(TRIP.rules).map((x) => `<p>${escH(x)}</p>`).join('');
   $('trip-days').addEventListener('click', (e) => {
     const b = e.target.closest('[data-day]'); if (!b) return;

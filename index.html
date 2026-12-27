@@ -3,37 +3,77 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="23">
+<meta name="app-version" content="24">
 <meta name="theme-color" content="#183059">
 <meta name="description" content="Meteo, aurora boreale e strade per il viaggio">
 <!-- Installabile come app (Android: "Installa app"; iPhone: Condividi → "Aggiungi alla schermata Home") -->
-<link rel="manifest" href="manifest.webmanifest?v=23">
-<link rel="icon" href="icons/icon-192.png?v=23">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=23">
+<link rel="manifest" href="manifest.webmanifest?v=24">
+<link rel="icon" href="icons/icon-192.png?v=24">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trip">
 <title>Trip</title>
-<link rel="stylesheet" href="lib/leaflet.css?v=23">
-<link rel="stylesheet" href="css/app.css?v=23">
+<link rel="stylesheet" href="lib/leaflet.css?v=24">
+<link rel="stylesheet" href="css/app.css?v=24">
 </head>
 <body>
 <div id="app">
 
-  <!-- HOME -->
+  <!-- HOME: meteo di oggi + itinerari; gli strumenti singoli sono nel tasto in alto a destra -->
   <section id="screen-home" class="screen active">
-    <header class="home-head">
-      <div class="eyebrow">Trip</div>
-      <button class="home-place" data-go="loc"><span class="js-place-short">Localizzazione…</span></button>
-      <div class="home-src" id="home-src">&nbsp;</div>
+    <div class="home-scroll">
+      <header class="home-head">
+        <div class="home-top">
+          <div class="eyebrow">Trip · Islanda</div>
+          <button class="tools-btn" data-go="tools" aria-label="Strumenti">
+            <svg viewBox="0 0 24 24" class="ico"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>
+            <span>Strumenti</span>
+          </button>
+        </div>
+        <button class="home-place" data-go="loc"><span class="js-place-short">Localizzazione…</span></button>
+        <div class="home-src" id="home-src">&nbsp;</div>
+      </header>
+
+      <button class="today" data-go="meteo" aria-label="Apri il meteo">
+        <div class="today-main">
+          <span class="today-ico" id="h-ico"></span>
+          <span class="today-temp" id="h-temp">--°</span>
+          <span class="today-side">
+            <span class="today-desc" id="h-desc">Carico il meteo…</span>
+            <span class="today-mm" id="h-mm">&nbsp;</span>
+          </span>
+        </div>
+        <div class="today-facts" id="h-facts"></div>
+        <div class="today-hours" id="h-hours"></div>
+        <div class="today-more">Meteo completo e mappa ›</div>
+      </button>
+
+      <div id="install-hint" class="install-hint hidden"></div>
+
+      <section class="home-trip">
+        <div class="home-trip-head">
+          <span class="sec-h">Itinerari</span>
+          <button class="link-btn" data-go="trip">Programma completo ›</button>
+        </div>
+        <div class="home-trip-status" id="t-trip-box">
+          <span class="tile-big tile-trip" id="t-trip">—</span>
+          <span class="tile-sub" id="t-trip-sub">—</span>
+        </div>
+        <div class="home-days" id="home-days"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- STRUMENTI: le funzioni singole -->
+  <section id="screen-tools" class="screen">
+    <header class="bar">
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
+      <span class="bar-title">Strumenti</span>
+      <span></span>
     </header>
     <div class="tiles" id="tiles">
-      <button class="tile tile-wide" data-go="trip">
-        <span class="tile-name">Itinerario · 1–6 gennaio</span>
-        <span class="tile-big tile-trip" id="t-trip">—</span>
-        <span class="tile-sub" id="t-trip-sub">—</span>
-      </button>
       <button class="tile" data-go="meteo">
         <span class="tile-name">Meteo</span>
         <span class="tile-big"><span id="t-meteo-ico"></span><span id="t-meteo">--°</span></span>
@@ -49,13 +89,60 @@
         <span class="tile-big" id="t-roads">--</span>
         <span class="tile-sub" id="t-roads-sub">—</span>
       </button>
+      <button class="tile" data-go="fx">
+        <span class="tile-name">Valuta</span>
+        <span class="tile-big tile-fx" id="t-fx">€ ⇄ kr</span>
+        <span class="tile-sub" id="t-fx-sub">Euro · corona islandese</span>
+      </button>
+      <button class="tile" data-go="tr">
+        <span class="tile-name">Traduttore</span>
+        <span class="tile-big tile-fx">Takk!</span>
+        <span class="tile-sub">Italiano · islandese · inglese</span>
+      </button>
       <button class="tile" data-go="loc">
         <span class="tile-name">Posizione</span>
         <span class="tile-big tile-place js-place-short">—</span>
         <span class="tile-sub" id="t-loc-sub">—</span>
       </button>
     </div>
-    <div id="install-hint" class="install-hint hidden"></div>
+  </section>
+
+  <!-- CONVERTITORE DI VALUTA -->
+  <section id="screen-fx" class="screen">
+    <header class="bar">
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
+      <span class="bar-title">Convertitore di valuta</span>
+      <span></span>
+    </header>
+    <div class="tool-body">
+      <div class="fx-box">
+        <label class="fx-row"><select id="fx-a" aria-label="Valuta di partenza"></select><input id="fx-av" type="text" inputmode="decimal" value="1000" aria-label="Importo"></label>
+        <button class="fx-swap" id="fx-swap" aria-label="Inverti">⇅</button>
+        <label class="fx-row"><select id="fx-b" aria-label="Valuta di arrivo"></select><input id="fx-bv" type="text" inputmode="decimal" aria-label="Risultato"></label>
+      </div>
+      <div class="fx-head">Importi veloci</div>
+      <div class="fx-quick" id="fx-quick"></div>
+      <div class="fx-split" id="fx-split"></div>
+      <p class="sheet-note" id="fx-note">Carico il cambio…</p>
+    </div>
+  </section>
+
+  <!-- TRADUTTORE -->
+  <section id="screen-tr" class="screen">
+    <header class="bar">
+      <button class="icon-btn" data-back aria-label="Indietro">‹</button>
+      <span class="bar-title">Traduttore</span>
+      <span></span>
+    </header>
+    <div class="tool-body">
+      <div class="tr-dirs" id="tr-dirs"></div>
+      <textarea id="tr-in" rows="3" placeholder="Scrivi una frase…" enterkeyhint="go"></textarea>
+      <button class="btn primary" id="tr-go">Traduci</button>
+      <div class="tr-out hidden" id="tr-out"></div>
+      <div class="fx-head">Frasi utili (offline)</div>
+      <div id="tr-phrases"></div>
+      <p class="sheet-note">Traduzione automatica gratuita MyMemory: va bene per frasi semplici. Le frasi utili sono salvate nell'app e funzionano anche senza rete; la pronuncia è indicativa.</p>
+    </div>
   </section>
 
   <!-- METEO -->
@@ -262,16 +349,17 @@
   <div id="toast" class="toast hidden"></div>
 </div>
 
-<script src="lib/leaflet.js?v=23"></script>
-<script src="js/common.js?v=23"></script>
-<script src="js/astro.js?v=23"></script>
-<script src="js/meteo.js?v=23"></script>
-<script src="js/aurora.js?v=23"></script>
-<script src="js/map.js?v=23"></script>
-<script src="js/roads.js?v=23"></script>
-<script src="js/spots.js?v=23"></script>
-<script src="js/trip-data.js?v=23"></script>
-<script src="js/trip.js?v=23"></script>
-<script src="js/app.js?v=23"></script>
+<script src="lib/leaflet.js?v=24"></script>
+<script src="js/common.js?v=24"></script>
+<script src="js/astro.js?v=24"></script>
+<script src="js/meteo.js?v=24"></script>
+<script src="js/aurora.js?v=24"></script>
+<script src="js/map.js?v=24"></script>
+<script src="js/roads.js?v=24"></script>
+<script src="js/spots.js?v=24"></script>
+<script src="js/trip-data.js?v=24"></script>
+<script src="js/trip.js?v=24"></script>
+<script src="js/tools.js?v=24"></script>
+<script src="js/app.js?v=24"></script>
 </body>
 </html>

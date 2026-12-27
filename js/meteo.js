@@ -5,7 +5,7 @@ const Meteo = {
       + `?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}`
       + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m'
       + '&hourly=temperature_2m,weather_code,precipitation,wind_speed_10m,wind_gusts_10m'
-      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,sunrise,sunset,daylight_duration'
       + '&wind_speed_unit=ms&timezone=auto&forecast_hours=24&forecast_days=6';
   },
 
