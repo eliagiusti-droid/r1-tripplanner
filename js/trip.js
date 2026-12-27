@@ -297,6 +297,7 @@ const Trip = {
       </dl>
       <p class="poi-desc">${escH(s.desc)}</p>
       ${s.facts && s.facts.length ? '<h3 class="poi-h">Curiosità</h3>' + list(s.facts) : ''}
+      ${(TRIP.tech || {})[s.id] ? '<h3 class="poi-h">⚙️ Ingegneria e tecnica</h3>' + list(TRIP.tech[s.id]) : ''}
       ${s.tips && s.tips.length ? '<h3 class="poi-h">Cose da sapere</h3>' + list(s.tips) : ''}
       <h3 class="poi-h">Foto</h3>
       <div class="gallery" id="poi-gallery"><p class="gal-wait">Carico le foto da Wikimedia Commons…</p></div>
@@ -313,33 +314,52 @@ const Trip = {
 
   // ---------- Galleria foto (Wikimedia Commons, licenze libere, con autore e licenza) ----------
   // Le foto non vengono copiate: si mostrano le miniature ospitate da Commons e ogni foto apre la sua pagina.
-  COMMONS: 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=480&iiextmetadatafilter=Artist|LicenseShortName',
+  COMMONS: 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=480&iiextmetadatafilter=Artist|LicenseShortName|DateTimeOriginal',
   async commonsQuery(params) {
     const r = await fetch(this.COMMONS + '&' + params);
     const j = await r.json();
     return Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
   },
+  MONTHS: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
   photoOf(p) {
     const ii = p.imageinfo && p.imageinfo[0];
     if (!ii || !/jpeg|png|webp/.test(ii.mime || '') || !ii.thumburl) return null;
     const m = ii.extmetadata || {}, txt = (v) => String((v && v.value) || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-    return { title: p.title, thumb: ii.thumburl, page: ii.descriptionurl, author: txt(m.Artist).slice(0, 60) || 'autore su Commons', license: txt(m.LicenseShortName) || 'licenza su Commons' };
+    // data di scatto (EXIF) se c'è; altrimenti un mese o "inverno/neve" scritto nel titolo
+    const d = txt(m.DateTimeOriginal).match(/(\d{4})[-:](\d{2})/);
+    let month = d ? +d[2] : null, year = d ? d[1] : null;
+    const t = this.norm(p.title);
+    if (!month) {
+      const W = (re) => new RegExp('(^|[^a-z])(' + re + ')([^a-z]|$)').test(t);
+      month = W('jan|january|januar|janvier|gennaio') ? 1 : W('feb|february|februar|febbraio') ? 2 : W('dec|december|desember|dicembre') ? 12 : null;
+    }
+    const snowy = /winter|snow|vetur|snjo|frozen|frost|ice|icicle|aurora|northern.lights|nordurljos/.test(t);
+    const winter = month ? [12, 1, 2, 3].includes(month) : snowy;
+    return { title: p.title, thumb: ii.thumburl, page: ii.descriptionurl, author: txt(m.Artist).slice(0, 60) || 'autore su Commons',
+      license: txt(m.LicenseShortName) || 'licenza su Commons', month, year, winter, jan: month === 1, snowy };
   },
+  // Solo foto invernali (dicembre–marzo, meglio gennaio): data di scatto EXIF o titolo con neve/inverno
   async photos(s) {
-    const key = 'gal:' + s.id, c = Cache.get(key);
-    if (c && Date.now() - c.at < 7 * 864e5 && c.list.length) return c.list;
-    const tk = this.tokens(s.name + ' ' + s.id), seen = new Set(), list = [];
-    const add = (p) => { const x = p && this.photoOf(p); if (x && !seen.has(x.title)) { seen.add(x.title); list.push(x); } };
+    const key = 'gal2:' + s.id, c = Cache.get(key);
+    if (c && Date.now() - c.at < 7 * 864e5) return c.list;
+    const tk = this.tokens(s.name + ' ' + s.id), seen = new Set(), cand = [];
+    const add = (p) => { const x = p && this.photoOf(p); if (x && x.winter && !seen.has(x.title)) { seen.add(x.title); cand.push(x); } };
     const pinned = (TRIP.commons || {})[s.id];
     if (pinned) (await this.commonsQuery('titles=' + encodeURIComponent(pinned.join('|')))).forEach(add);
-    // foto scattate vicino alla tappa: prima quelle col nome del luogo nel titolo, preferendo inverno/neve/aurora
-    const near = await this.commonsQuery(`generator=geosearch&ggscoord=${s.lat}|${s.lon}&ggsradius=1500&ggslimit=40&ggsnamespace=6`);
-    const score = (p) => { const t = this.norm(p.title); return tk.filter((w) => t.includes(w)).length * 2 + (/winter|snow|aurora|ice|vetur|january|december/.test(t) ? 1 : 0); };
-    near.filter((p) => score(p) >= 2).sort((a, b) => score(b) - score(a)).forEach(add);
-    if (list.length < 4) (await this.commonsQuery('generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch=' + encodeURIComponent(s.name.split(' e ')[0].replace(/[()]/g, '') + ' Iceland filetype:bitmap'))).forEach(add);
-    if (list.length < 4) near.forEach(add);
-    const out = list.slice(0, 4);
-    if (out.length) Cache.set(key, { at: Date.now(), list: out });
+    const name = s.name.split(' e ')[0].replace(/[()]/g, '');
+    const queries = [
+      `generator=geosearch&ggscoord=${s.lat}|${s.lon}&ggsradius=2000&ggslimit=50&ggsnamespace=6`,
+      'generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=' + encodeURIComponent(name + ' winter'),
+      'generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=' + encodeURIComponent(name + ' snow')
+    ];
+    for (const q of queries) {
+      try { (await this.commonsQuery(q)).forEach(add); } catch (e) { /* prossima ricerca */ }
+      if (cand.filter((x) => x.jan).length >= 4) break;
+    }
+    // ordine: nome del luogo nel titolo, gennaio, poi gli altri mesi invernali
+    const score = (x) => { const t = this.norm(x.title); return (tk.some((w) => t.includes(w)) ? 3 : 0) + (x.jan ? 4 : 0) + (x.month ? 1 : 0); };
+    const out = cand.sort((a, b) => score(b) - score(a)).slice(0, 4);
+    Cache.set(key, { at: Date.now(), list: out });
     return out;
   },
   async loadGallery(s) {
@@ -348,12 +368,13 @@ const Trip = {
     try { list = await this.photos(s); } catch (e) { list = null; }
     if (this.poi !== s || !$g.isConnected) return;
     if (!list || !list.length) {
-      $g.innerHTML = `<p class="gal-wait">${list ? 'Nessuna foto libera trovata per questa tappa.' : 'Foto non disponibili offline.'} Usa i link qui sotto.</p>`;
+      $g.innerHTML = `<p class="gal-wait">${list ? 'Nessuna foto invernale con licenza libera per questa tappa.' : 'Foto non disponibili offline.'} Usa «Altre foto invernali» qui sotto.</p>`;
       return;
     }
     $g.innerHTML = list.map((p) => `<a class="gal-item" href="${escH(p.page)}" target="_blank" rel="noopener">
         <img src="${escH(p.thumb)}" alt="${escH(p.title.replace(/^File:|\.\w+$/g, '').replace(/_/g, ' '))}" loading="lazy" referrerpolicy="no-referrer">
+        ${p.month ? `<span class="gal-when">❄︎ ${this.MONTHS[p.month - 1]}${p.year ? ' ' + p.year : ''}</span>` : '<span class="gal-when">❄︎ inverno</span>'}
         <span class="gal-cap">© ${escH(p.author)} · ${escH(p.license)}</span></a>`).join('')
-      + '<p class="gal-src">Foto da Wikimedia Commons con licenza libera: tocca una foto per autore e licenza completi.</p>';
+      + '<p class="gal-src">Solo foto invernali (dicembre–marzo, prima quelle di gennaio) da Wikimedia Commons, con licenza libera: tocca una foto per autore e licenza.</p>';
   }
 };

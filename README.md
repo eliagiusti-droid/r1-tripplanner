@@ -18,7 +18,7 @@ L'app si apre anche senza rete, con gli ultimi dati salvati.
 
 | Sezione | Cosa fa |
 |---|---|
-| **Home** | Meteo di oggi (temperatura, max/min, raffiche, alba/tramonto, prossime 12 ore) e in basso le 5 giornate dell'itinerario; in alto a destra il tasto **Strumenti** |
+| **Home** | Meteo di oggi (temperatura, max/min, raffiche, alba/tramonto, prossime 12 ore) con sotto una seconda fila: probabilità di aurora ora per ora (luce di giorno, punteggio 0–100 di notte) e in basso le 5 giornate dell'itinerario; in alto a destra il tasto **Strumenti** |
 | **Strumenti** | Meteo, Aurora, Strade, Valuta, Traduttore, Posizione |
 | **Valuta** | Convertitore €/ISK (anche USD, GBP, CHF) con cambio BCE (Frankfurter, riserva ExchangeRate-API, offline il cambio del documento), importi veloci e divisione in 4 |
 | **Traduttore** | Italiano ⇄ islandese/inglese con MyMemory (gratuito) + frasi utili con pronuncia, anche offline |
@@ -54,7 +54,7 @@ orari o note basta modificare quel file. Per ogni tappa ci sono descrizione, cos
 
 Ogni tappa ha *Apri in Google Maps*, *Strade dal punto precedente*, una **galleria di 4 foto** e le schede indicate
 dal documento (IslandaFacile, siti ufficiali); ogni giornata apre gli stessi link Google Maps del documento.
-Le foto sono miniature di **Wikimedia Commons** con licenza libera (scattate vicino alla tappa o citate dal documento),
+Ogni tappa ha anche una sezione **Ingegneria e tecnica** (`TRIP.tech`). Le foto sono miniature di **Wikimedia Commons** con licenza libera, **solo invernali** (dicembre–marzo secondo la data di scatto EXIF o il titolo, prima quelle di gennaio),
 mostrate con autore e licenza; non vengono copiate nel sito. Le foto del documento prese da altri siti restano come link.
 Quando una strada risulta chiusa, il pulsante *Vedi sulla mappa* la evidenzia nella sezione Strade con il suo stato attuale (anche se nel frattempo è stata riaperta).
 

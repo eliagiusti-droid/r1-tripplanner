@@ -202,6 +202,7 @@ const Aurora = {
 
   compute(pos, clouds) {
     this.nights = this.nextNights(pos.lat, pos.lon, clouds);
+    this.all = this.nightRuns(pos.lat, pos.lon, clouds).list;   // tutte le ore (anche di giorno), per la home
     const h = this.nightHours(pos.lat, pos.lon, clouds);
     if (!h) { this.hours = []; this.night = { noDark: true }; return; }
     this.hours = h;

@@ -362,3 +362,120 @@ TRIP.links = (() => {
 TRIP.commons = {
   kirkjufell: ['File:Aurora_Borealis_activity_on_top_of_the_Kirkjufell_mountain_in_September_2018.jpg']
 };
+
+// Ingegneria e tecnica: curiosità tecniche per tappa (fonti: HS Orka, ON Power, Landsvirkjun,
+// Vegagerðin, IDDP, Carbfix, Hallgrímskirkja, Henning Larsen; numeri arrotondati).
+TRIP.tech = {
+  bridge: [
+    'Tutto attorno corre la dorsale medio-atlantica emersa: è l\'unico posto al mondo dove una dorsale oceanica si vede così bene sulla terraferma, ed è per questo che Reykjanes è piena di centrali geotermiche.',
+    'Dalla fine del 2023 attorno a Grindavík e alla centrale di Svartsengi sono stati costruiti argini anti-lava: oltre 13 km di terrapieni alti da 4 a 22 m, progettati simulando la lava come un fluido viscoso. Non fermano la colata, la deviano.'
+  ],
+  gunnuhver: [
+    'Accanto alla sorgente c\'è la centrale Reykjanesvirkjun (2006): pozzi profondi circa 2,7 km pescano vapore e salamoia a 290–320 °C, tra le temperature più alte mai usate per produrre elettricità. Oggi rende circa 130 MW.',
+    'Qui è stato trivellato il pozzo IDDP-2 (2017): 4.659 m di perforazione inclinata, circa 4,5 km in verticale, fino a 426 °C e 340 bar, oltre il punto critico dell\'acqua di mare. Lì l\'acqua non è né liquida né vapore.',
+    'Il condensatore della centrale si raffredda con circa 4.000 litri al secondo di acqua di mare a 8 °C; l\'acqua che ne esce a circa 30 °C serve ad allevamenti ittici vicini.'
+  ],
+  krysuvikurkirkja: [
+    'La strada costiera 427 attraversa colate recenti: in Islanda le strade sulla lava si costruiscono spianando e riempiendo la roccia porosa con ghiaia, perché la lava fratturata drena benissimo e non gela in profondità.'
+  ],
+  seltun: [
+    'Krýsuvík è un campo geotermico ad alta temperatura studiato per decenni con pozzi esplorativi, ma a differenza di Reykjanes e Svartsengi qui non c\'è una centrale.',
+    'Il fango bolle perché l\'acido solforico prodotto dai gas (H₂S che si ossida) scioglie la roccia in argilla: non è acqua che bolle per il fuoco, è vapore e gas che salgono attraverso l\'argilla.'
+  ],
+  kleifarvatn: [
+    'L\'Islanda è uno dei posti più monitorati al mondo: l\'Ufficio meteorologico usa reti di sismometri e stazioni GPS che misurano il sollevamento del terreno al millimetro, così le eruzioni di Reykjanes vengono annunciate con ore o giorni di anticipo.'
+  ],
+  harpa: [
+    'La facciata sud è fatta di "quasi-mattoni": moduli in acciaio e vetro a 12 facce che si impilano senza lasciare vuoti, ideati dal matematico Einar Thorsteinn e usati da Olafur Eliasson. Ricordano le colonne di basalto.',
+    'Di notte la facciata si accende con oltre 700 strisce LED lunghe circa 1,5 m, una per modulo; il cantiere si fermò con la crisi bancaria del 2008 e fu completato dallo Stato.'
+  ],
+  sunvoyager: [
+    'È in acciaio inox lucidato, scelto per resistere alla salsedine e al vento del lungomare: con il sole basso dell\'inverno riflette la luce come uno specchio.'
+  ],
+  hallgrimskirkja: [
+    'Ci vollero 41 anni (1945–1986) per costruirla in calcestruzzo armato; la torre di 74,5 m imita le colonne di basalto.',
+    'L\'organo Klais (1992) ha 5.275 canne, è alto 15 m, pesa circa 25 tonnellate e la canna più grande misura circa 10 m. Fu pagato anche vendendo le singole canne ai cittadini.',
+    'Molti marciapiedi del centro di Reykjavík non hanno bisogno di spazzaneve: sotto passano tubi in cui scorre l\'acqua di ritorno del teleriscaldamento geotermico, ancora a circa 30 °C.'
+  ],
+  kerid: [
+    'Per arrivare qui si passa accanto a Hellisheiði, una delle più grandi centrali geotermiche al mondo: 303 MW elettrici e 200 MW di acqua calda per Reykjavík, che arriva in città con un tubo coibentato di circa 20 km e quasi un metro di diametro.',
+    'A Hellisheiði il progetto Carbfix scioglie la CO₂ nell\'acqua come in una bibita gassata e la inietta nel basalto: in meno di due anni diventa roccia (carbonati). Nel 2025 è stato aperto Silverstone, il primo impianto europeo di stoccaggio CO₂ sulla terraferma.'
+  ],
+  gullfoss: [
+    'All\'inizio del Novecento investitori stranieri volevano sfruttare la cascata per una centrale idroelettrica: il progetto non partì e Gullfoss è diventata un simbolo della tutela della natura islandese.'
+  ],
+  geysir: [
+    'Strokkur erupte ogni pochi minuti perché l\'acqua in fondo al condotto è sotto pressione e resta liquida sopra i 100 °C: quando una bolla di vapore sale e la pressione cala, tutta la colonna bolle di colpo (ebollizione esplosiva).',
+    'In passato per far eruttare il Grande Geysir si versava sapone nel condotto: abbassa la tensione superficiale e accelera l\'ebollizione. Oggi è vietato.'
+  ],
+  bruarfoss: [
+    'Il fiume Brúará è alimentato in buona parte da acqua che filtra nella lava: per questo è così limpido, mentre i fiumi glaciali come l\'Hvítá di Gullfoss sono grigi di limo.'
+  ],
+  thingvellir: [
+    'Dal lago esce il Sog, il più grande fiume di sorgente d\'Islanda, con tre centrali idroelettriche: Ljósafoss (1937, la prima grande centrale del Paese, che quadruplicò l\'elettricità di Reykjavík), Írafoss (1953) e Steingrímsstöð (1959), quest\'ultima alimentata da una galleria che parte dal lago.',
+    'L\'acqua della fessura di Silfra arriva dal ghiacciaio Langjökull dopo decenni di filtraggio nella lava: per questo è limpidissima, con visibilità che supera i 100 m.'
+  ],
+  dyrholaey: [
+    'L\'arco è scavato dalle onde nella roccia vulcanica del promontorio, un antico vulcano sottomarino: le onde dell\'Atlantico lavorano soprattutto lungo le fratture, che si allargano fino a bucare la roccia.'
+  ],
+  reynisfjara: [
+    'Le colonne di basalto sono un fenomeno fisico: la lava spessa, raffreddandosi, si contrae e si spacca come il fango che secca, formando prismi per lo più a 6 lati perpendicolari alla superficie di raffreddamento.',
+    'Le onde sneaker nascono quando più onde lunghe dell\'oceano si sommano in fase: la spiaggia è ripida e senza scogli che le frenino, così risalgono molto più in alto senza preavviso.'
+  ],
+  vik: [
+    'Il vulcano Katla sotto il ghiacciaio Mýrdalsjökull è monitorato in continuo: un\'eruzione scioglierebbe il ghiaccio e provocherebbe un\'alluvione glaciale (jökulhlaup). L\'eruzione del 1918 spostò la linea di costa di alcuni chilometri con i detriti portati al mare.'
+  ],
+  skogafoss: [
+    'Sopra la cascata c\'è l\'Eyjafjallajökull: nell\'aprile 2010 la sua cenere bloccò lo spazio aereo europeo per giorni, con circa 100.000 voli cancellati. La cenere fine di vetro vulcanico può fondere nei motori a reazione.'
+  ],
+  kvernufoss: [
+    'Il museo di Skógar ha una sezione dedicata a trasporti e comunicazioni: dalla posta a cavallo ai primi telefoni e alle auto che attraversavano i fiumi glaciali senza ponti.'
+  ],
+  seljalandsfoss: [
+    'Si può passare dietro la cascata perché il salto cade da una vecchia scogliera marina: l\'erosione ha scavato la roccia più tenera alla base, lasciando una grotta dietro il getto.'
+  ],
+  vidgelmir: [
+    'Un tunnel di lava nasce quando la superficie di una colata si raffredda e fa da tetto, mentre sotto la lava fusa continua a scorrere; a fine eruzione il fiume di lava si svuota e lascia la galleria.',
+    'Nel 2017 sono state installate passerelle e luci per proteggere le formazioni (stalattiti di lava) che i visitatori rompevano: da allora si entra solo con guida.'
+  ],
+  hraunfossar: [
+    'L\'acqua attraversa la lava porosa di Hallmundarhraun come una spugna e riemerge dove la lava poggia su uno strato di roccia impermeabile: è un esempio da manuale di falda acquifera.'
+  ],
+  deildartunguhver: [
+    'È la sorgente calda con la portata più alta d\'Europa: circa 180 litri al secondo a 97–100 °C, usata per il riscaldamento dal 1925.',
+    'L\'acqua raggiunge Borgarnes con un tubo di 34 km e Akranes con uno di 64 km, il più lungo d\'Islanda: arriva ancora a circa 78–80 °C. Ci sono serbatoi di riserva per alcune ore di riparazioni.'
+  ],
+  krauma: [
+    'Le vasche mescolano l\'acqua di Deildartunguhver con acqua fredda del ghiacciaio Ok. Ok è stato il primo ghiacciaio islandese dichiarato scomparso per il riscaldamento climatico: nel 2019 gli è stata dedicata una targa.'
+  ],
+  glanni: [
+    'Lungo le strade islandesi Vegagerðin ha stazioni meteo e webcam che misurano vento, temperatura dell\'asfalto e ghiaccio: sono gli stessi dati che l\'app usa nella sezione Strade.'
+  ],
+  grabrok: [
+    'La strada 1 passa proprio accanto al cratere: per proteggerlo dall\'erosione dei visitatori, la salita è su scale e passerelle in legno.'
+  ],
+  borgarnes: [
+    'Per arrivare qui si passa nella galleria Hvalfjarðargöng (1998): 5.770 m sotto il fiordo, fino a 165 m sotto il livello del mare, con pendenze fino all\'8%. Ha accorciato il viaggio di circa 45 km.'
+  ],
+  ytritunga: [
+    'Le spiagge chiare di Snæfellsnes sono fatte di frammenti di conchiglie, cioè di carbonato di calcio: sono un\'eccezione in un\'isola dove quasi tutta la sabbia è basalto nero.'
+  ],
+  budakirkja: [
+    'Le chiese nere islandesi erano trattate con catrame per proteggere il legno da pioggia e salsedine: in un\'isola quasi senza alberi il legname arrivava via nave ed era prezioso.'
+  ],
+  arnarstapi: [
+    'Gli archi e le grotte della scogliera si formano perché il mare erode più in fretta le fratture tra le colonne di basalto: dove la roccia è più fratturata nasce un arco.'
+  ],
+  londrangar: [
+    'I due pinnacoli sono "neck" vulcanici: il magma solidificato nel condotto di un cratere era più duro delle ceneri attorno, che il mare ha portato via.'
+  ],
+  djupalonssandur: [
+    'I resti dell\'Epine (1948) sono lasciati sulla spiaggia apposta come memoriale; il ferro si consuma in fretta perché salsedine e vento accelerano la corrosione.'
+  ],
+  svodufoss: [
+    'Pochi km a nord, a Gufuskálar, c\'è un traliccio radio di 412 m, la struttura più alta dell\'Europa occidentale: nato nel 1963 per il sistema di navigazione LORAN-C, poi usato dalla radio islandese in onde lunghe.'
+  ],
+  kirkjufell: [
+    'La forma a punta viene dall\'erosione dei ghiacciai: durante l\'era glaciale la montagna sporgeva dal ghiaccio, che ne ha scolpito i fianchi lasciando strati di lava e sedimenti ben visibili.'
+  ]
+};

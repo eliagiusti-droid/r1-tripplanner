@@ -59,8 +59,10 @@
     homeWeather(d, offline);
   };
 
-  // Home: meteo e temperature di oggi
+  // Home: meteo e temperature di oggi + seconda fila con l'aurora ora per ora
+  let lastMeteo = null;
   function homeWeather(d, offline) {
+    lastMeteo = [d, offline];
     const c = d.current, dd = d.daily || {}, h = d.hourly;
     const [ico, desc] = wmo(c.weather_code);
     $('h-ico').innerHTML = ico;
@@ -74,14 +76,34 @@
     if (dd.sunrise && dd.sunrise[0]) f.push(`☀︎ ${hhmm(dd.sunrise[0])}–${hhmm(dd.sunset[0])}`);
     if (offline) f.push('offline');
     $('h-facts').innerHTML = f.map((x) => `<span>${x}</span>`).join('');
-    let hrs = '';
+    // ore del meteo (ora locale del luogo) → istante UTC, per trovare la stessa ora nei dati aurora
+    const off = (d.utc_offset_seconds || 0) * 1000;
+    const au = (Aurora.all || []).reduce((m, x) => { m[+x.t] = x; return m; }, {});
+    let hrs = '', anyAu = false;
     for (let i = 0; i < Math.min(h.time.length, 12); i++) {
-      hrs += `<span class="th"><small>${i ? hhmm(h.time[i]) : 'Ora'}</small>${wmo(h.weather_code[i])[0]}<b>${h.temperature_2m[i] == null ? '–' : Math.round(h.temperature_2m[i]) + '°'}</b></span>`;
+      const t = Date.parse(h.time[i] + ':00Z') - off, a = au[t];
+      let cell;
+      if (!a) cell = '<span class="au-cell none"><i>·</i><em>–</em></span>';
+      else if (a.sun > -6) cell = '<span class="au-cell day" title="C\'è luce"><i>☀︎</i><em>luce</em></span>';
+      else {
+        anyAu = true;
+        const cls = a.score >= 60 ? 'good' : a.score >= 30 ? 'mid' : a.score >= 10 ? 'low' : 'no';
+        cell = `<span class="au-cell ${cls}" title="Aurora ${a.score}%">${AURORA_ICO}<em>${a.score}</em></span>`;
+      }
+      hrs += `<span class="th"><small>${i ? hhmm(h.time[i]) : 'Ora'}</small>${wmo(h.weather_code[i])[0]}<b>${h.temperature_2m[i] == null ? '–' : Math.round(h.temperature_2m[i]) + '°'}</b>${cell}</span>`;
     }
-    $('h-hours').innerHTML = hrs;
+    $('h-hours').innerHTML = `<span class="th th-lbl"><small>&nbsp;</small><span>Meteo</span><b>&nbsp;</b><span class="au-lbl">Aurora</span></span>` + hrs;
+    const n = Aurora.night;
+    $('h-au').innerHTML = !Aurora.all ? 'Aurora: carico i dati…'
+      : n && n.noDark ? 'Aurora: in queste ore non fa buio'
+      : n && n.best ? `Aurora stanotte <b class="${n.best.score >= 60 ? 'good' : n.best.score >= 30 ? 'mid' : ''}">${n.best.score}/100</b>${n.best.score >= 10 ? ' · meglio ' + fmtTime(n.from) + '–' + fmtTime(n.to) : ' · poco probabile'} <span class="h-au-go" data-go-au>Dettagli ›</span>`
+      : '';
+    $('h-au').classList.toggle('dim', !anyAu);
   }
 
   // ---------- Aurora ----------
+  const AURORA_ICO = '<svg viewBox="0 0 24 24" class="ico au-ico"><path d="M4 18c1-5 1-9 3-13M9 19c.5-5 1-9 3-14M14 19c0-5 1-9 3-14M19 18c-.5-4 0-8 1-11"/></svg>';
+  $('h-au').addEventListener('click', (e) => { e.stopPropagation(); show('aurora'); });
   function auroraTile() {
     if (!Aurora.night) return;
     if (Aurora.night.noDark) { $('t-aurora').textContent = '–'; $('t-aurora-sub').textContent = 'Non fa buio'; return; }
@@ -93,7 +115,7 @@
   }
   async function loadAurora(withOvation) {
     if (!App.pos) return false;
-    try { await Aurora.load(App.pos, withOvation); auroraTile(); return true; }
+    try { await Aurora.load(App.pos, withOvation); auroraTile(); if (lastMeteo) homeWeather(...lastMeteo); return true; }
     catch (e) { $('t-aurora-sub').textContent = 'Dati non disponibili'; return false; }
   }
   async function openAurora() {

@@ -397,7 +397,7 @@ table.spots { width: 100%; border-collapse: collapse; }
 .today-hours { display: flex; gap: 4px; overflow-x: auto; margin: 14px -6px 0; padding: 0 6px 4px; touch-action: pan-x; scrollbar-width: none; }
 .today-hours::-webkit-scrollbar { display: none; }
 .th { flex: none; width: 46px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 0; border-radius: 10px; }
-.th:first-child { background: rgba(171, 181, 87, .14); }
+.th:nth-child(2) { background: rgba(171, 181, 87, .14); }
 .th small { font-size: 12px; color: var(--slate); } .th .ico { width: 22px; height: 22px; } .th b { font-size: 15px; font-weight: 600; }
 .today-more { margin-top: 10px; font-size: 14px; color: var(--olive); font-weight: 600; }
 .home-trip { margin-top: auto; padding: 22px 16px 0; }
@@ -449,3 +449,19 @@ table.spots { width: 100%; border-collapse: collapse; }
 #tr-phrases .tnote { margin-bottom: 8px; }
 #screen-tools .tiles { flex: none; align-content: start; }
 .tool-body > * { flex: none; }
+.gal-when { position: absolute; top: 6px; left: 6px; font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 999px; background: rgba(24, 48, 89, .85); color: var(--ink); }
+
+/* Home: seconda fila con l'aurora ora per ora */
+.th-lbl { position: sticky; left: -6px; z-index: 1; background: var(--navy-2) !important; width: 58px; border-radius: 0; align-items: flex-start; padding-left: 6px; }
+.th-lbl span { font-size: 11px; color: var(--slate); text-transform: uppercase; letter-spacing: .5px; height: 22px; display: flex; align-items: center; }
+.th-lbl .au-lbl { height: 40px; margin-top: 4px; }
+.au-cell { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); height: 40px; }
+.au-cell .au-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.au-cell em { font-style: normal; font-size: 12px; font-weight: 600; }
+.au-cell i { font-style: normal; font-size: 14px; line-height: 20px; color: var(--line); }
+.au-cell.good { color: var(--olive); } .au-cell.mid { color: var(--ink); } .au-cell.low { color: var(--slate); }
+.au-cell.no { color: var(--line); } .au-cell.no em { color: var(--slate); font-weight: 400; }
+.au-cell.day i { color: var(--slate); font-size: 13px; } .au-cell.day em, .au-cell.none em { color: var(--slate); font-weight: 400; font-size: 11px; }
+.h-au { margin-top: 10px; font-size: 14px; color: var(--slate); }
+.h-au b { color: var(--ink); font-weight: 600; } .h-au b.good { color: var(--olive); }
+.h-au-go { color: var(--olive); font-weight: 600; margin-left: 4px; white-space: nowrap; }
