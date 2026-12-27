@@ -338,6 +338,8 @@ table.spots { width: 100%; border-collapse: collapse; }
 .poi-actions a.btn { text-align: center; text-decoration: none; }
 
 .closed-btn { background: transparent; color: var(--terra); box-shadow: inset 0 0 0 1.5px var(--terra); margin-top: 12px; font-size: 15px; text-align: left; }
+.near-note { font-size: 13px; color: var(--slate); margin-top: 12px; line-height: 1.45; }
+.near-btn { background: transparent; color: var(--slate); box-shadow: inset 0 0 0 1px var(--line); margin-top: 8px; font-size: 14px; padding: 11px; }
 .hl-item { padding: 12px 14px; border-radius: 12px; background: var(--navy-2); box-shadow: inset 4px 0 0 var(--terra); margin-bottom: 10px;
   display: flex; flex-direction: column; gap: 3px; }
 .hl-item.open { box-shadow: inset 4px 0 0 var(--olive); }

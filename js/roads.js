@@ -96,10 +96,11 @@ const Roads = {
     const idx = new Map(), K = this.CELL;
     this.byId = {};
     this.geo.f.forEach(([id, road, name, lines]) => {
-      this.byId[id] = { road, name, lines };
+      const rec = this.byId[id] = { road, name, lines, km: 0 };
       lines.forEach((ln) => {
         for (let i = 0; i + 1 < ln.length; i++) {
           const ax = ln[i][0] * this.KX, ay = ln[i][1] * this.KY, bx = ln[i + 1][0] * this.KX, by = ln[i + 1][1] * this.KY;
+          rec.km += Math.hypot(bx - ax, by - ay) / 1000;
           const s = [ax, ay, bx, by, id];
           for (let cx = Math.floor(Math.min(ax, bx) / K); cx <= Math.floor(Math.max(ax, bx) / K); cx++) {
             for (let cy = Math.floor(Math.min(ay, by) / K); cy <= Math.floor(Math.max(ay, by) / K); cy++) {
@@ -111,13 +112,16 @@ const Roads = {
     });
     this.index = idx;
   },
-  nearest(x, y, maxD) {
-    const K = this.CELL, cx = Math.floor(x / K), cy = Math.floor(y / K);
+  // Tratto Vegagerðin più vicino a un punto del percorso, entro maxD metri e con direzione simile
+  // (|angolo| ≤ 35°): le strade che incrociano il percorso non vengono prese.
+  nearest(x, y, maxD, ux, uy) {
+    const K = this.CELL, cx = Math.floor(x / K), cy = Math.floor(y / K), COS = Math.cos(35 * Math.PI / 180);
     let best = null, bd = maxD;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const a = this.index.get((cx + i) + ',' + (cy + j)); if (!a) continue;
       for (const [ax, ay, bx, by, id] of a) {
         const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+        if (ux !== undefined && L2 > 0 && Math.abs((dx * ux + dy * uy) / Math.sqrt(L2)) < COS) continue;
         const t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0;
         const d = Math.hypot(x - ax - t * dx, y - ay - t * dy);
         if (d < bd) { bd = d; best = id; }
@@ -132,7 +136,8 @@ const Roads = {
     for (let i = 0; i + 1 < pts.length; i++) {
       const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay);
       let s = carry;
-      while (s < L) { const t = s / L; samples.push(this.nearest(ax + t * (bx - ax), ay + t * (by - ay), 120)); s += STEP; }
+      const ux = L ? (bx - ax) / L : 0, uy = L ? (by - ay) / L : 0;
+      while (s < L) { const t = s / L; samples.push(this.nearest(ax + t * (bx - ax), ay + t * (by - ay), 80, ux, uy)); s += STEP; }
       carry = s - L;
     }
     // tratti consecutivi; un campione isolato (≤200 m, tipico agli incroci) viene assorbito dal tratto vicino
@@ -163,14 +168,30 @@ const Roads = {
 
   // Stato dei tratti Vegagerðin lungo una linea [[lon,lat],…]: elenco compatto e livello peggiore
   evalCoords(coords) {
-    let runs = this.matchRoute(coords).map((x) => {
+    const raw = this.matchRoute(coords);
+    // km del percorso su ogni tratto (prima di accorpare)
+    const cover = {};
+    raw.forEach((x) => { if (x.id) cover[x.id] = (cover[x.id] || 0) + x.km; });
+    // Un tratto CHIUSO conta solo se il percorso lo percorre davvero: almeno 1 km o metà della sua lunghezza.
+    // Altrimenti è una strada chiusa vicina (incroci, parcheggi all'inizio di una laterale): la si segnala a parte.
+    const near = new Set();
+    let runs = raw.map((x) => {
       if (!x.id) return Object.assign(x, { level: 'none' });
       const s = this.seg(x.id), g = this.byId[x.id] || {};
-      return Object.assign(x, s, { road: g.road || '', name: s.name || g.name || '' });
+      const r = Object.assign(x, s, { road: g.road || '', name: s.name || g.name || '' });
+      if (r.level === 'closed' && !(cover[x.id] >= 1 || (g.km && cover[x.id] >= g.km * 0.5))) { near.add(x.id); r.near = true; }
+      return r;
     });
+    // i pezzi "vicini" vengono assorbiti dal tratto precedente (o seguente)
+    runs = runs.reduce((acc, x, i) => {
+      if (!x.near) { acc.push(x); return acc; }
+      if (acc.length) acc[acc.length - 1].km += x.km;
+      else if (runs[i + 1]) runs[i + 1].km += x.km;
+      return acc;
+    }, []);
     runs = this.compact(runs);
     const worst = runs.reduce((m, x) => Math.max(m, (this.LEVELS[x.level] || { rank: -1 }).rank), -1);
-    return { runs, worst };
+    return { runs, worst, near: [...near].filter((id) => !runs.some((x) => x.id === id && x.level === 'closed')) };
   },
 
   // Rende leggibile l'elenco dei tratti:
@@ -187,6 +208,10 @@ const Roads = {
     };
     const roadKey = (x) => (x.id ? x.road + '#' + x.level : 'none');
     let out = runs.map((x) => Object.assign({}, x, { k: key(x), rk: roadKey(x) }));
+    // pezzi brevissimi (≤ 400 m) di un'altra strada all'inizio o alla fine: sono l'incrocio di partenza/arrivo
+    const edge = (a, b) => a && b && a.km <= 0.4 && a.road !== b.road && b.km > a.km;
+    if (edge(out[0], out[1])) { out[1].km += out[0].km; out.shift(); }
+    if (edge(out[out.length - 1], out[out.length - 2])) { out[out.length - 2].km += out[out.length - 1].km; out.pop(); }
     for (let pass = 0; pass < 2; pass++) {
       // pezzi brevi tra due tratti della stessa strada con lo stesso stato (incroci con strade laterali)
       out = out.filter((x, i) => {
@@ -258,6 +283,12 @@ const Roads = {
     const ids = [...new Set(closed.map((x) => x.id))];
     const names = [...new Set(closed.map((x) => (x.road ? 'strada ' + x.road : x.name)))].join(', ');
     return `<button class="btn closed-btn" data-closed="${ids.join(',')}">🚧 Vedi sulla mappa: ${escH(names)}</button>`;
+  },
+  nearButton(ids) {
+    if (!ids || !ids.length) return '';
+    const names = [...new Set(ids.map((id) => { const g = this.byId[id] || {}; return g.road ? 'strada ' + g.road : g.name; }))].join(', ');
+    return `<p class="near-note">Vicino al percorso c'è una strada chiusa (${escH(names)}), ma non ci passate: non cambia il giudizio.</p>`
+      + `<button class="btn near-btn" data-closed="${ids.join(',')}">Vedi sulla mappa la strada chiusa vicina</button>`;
   },
   // Evidenzia dei tratti sulla mappa e mostra il loro stato ATTUALE (se riaperti, lo si vede subito)
   async highlight(ids) {
