@@ -201,9 +201,47 @@ const Dinner = {
   init() {
     const $ = (id) => document.getElementById(id);
     $('dn-filters').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-k]'); if (b) { this.kind = b.dataset.k; this.render(); }
+      const b = e.target.closest('[data-k]'); if (b) { this.kind = b.dataset.k; this.fitNext = true; this.render(); }
       const o = e.target.closest('[data-sort]'); if (o) { this.sort = o.dataset.sort; this.render(); }
     });
+    // tocco su una scheda (non sul link) → la mappa va al ristorante
+    $('dn-list').addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      const c = e.target.closest('[data-dn]'); if (!c || !this.map) return;
+      const m = this.markers[c.dataset.dn]; if (!m) return;
+      this.map.flyTo(m.getLatLng(), 16, { duration: 0.6 }); m.openPopup();
+    });
+  },
+  // ---------- Mappa dei ristoranti ----------
+  KIND_COLOR: { islandese: 'var(--olive)', street: 'var(--terra)', foodhall: 'var(--ink)', etnico: 'var(--slate)' },
+  initMap() {
+    if (this.map) { setTimeout(() => this.map.invalidateSize(), 50); return; }
+    this.map = L.map('dn-map', { zoomControl: false, attributionControl: true });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, className: 'osm-dark', attribution: '© OpenStreetMap' }).addTo(this.map);
+    this.map.setView([64.147, -21.935], 14);
+    this.markers = {};
+    this.fitNext = true;
+  },
+  drawMap(list) {
+    if (!this.map) return;
+    Object.values(this.markers).forEach((m) => this.map.removeLayer(m));
+    this.markers = {};
+    list.forEach((x, i) => {
+      const icon = L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13],
+        html: `<div class="dn-pin" style="background:${this.KIND_COLOR[x.kind]}">${i + 1}</div>` });
+      const m = L.marker([x.lat, x.lon], { icon }).addTo(this.map);
+      m.bindPopup(`<b>${i + 1}. ${escH(x.name)}</b><br>${escH(x.food)}<br><b class="dn-pop-eur">${this.range(x.isk)}</b> a persona<br>`
+        + `<a class="sp-photo-link" href="#" data-card="${x.id}">Vedi la scheda ›</a>`, { className: 'road-pop', maxWidth: 240 });
+      this.markers[x.id] = m;
+    });
+    if (this.me) this.map.removeLayer(this.me);
+    if (App.pos) this.me = L.circleMarker([App.pos.lat, App.pos.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#4a90e2', fillOpacity: 1 }).addTo(this.map).bindTooltip('Tu');
+    if (this.fitNext && list.length) {
+      // inquadra il centro: i posti fuori città (IKEA) solo se sono gli unici del filtro
+      const city = list.filter((x) => !x.near);
+      this.map.fitBounds(L.latLngBounds((city.length ? city : list).map((x) => [x.lat, x.lon])), { padding: [28, 28], maxZoom: 16 });
+      this.fitNext = false;
+    }
   },
   eur(isk) { const r = (FX.rates && FX.perEur('ISK')) || FX.DOC_RATE; return isk / r; },
   range([a, b]) {
@@ -215,18 +253,30 @@ const Dinner = {
     const k = Math.PI / 180, dx = (x.lon - p.lon) * Math.cos(p.lat * k) * 111.32, dy = (x.lat - p.lat) * 110.57;
     return Math.hypot(dx, dy);
   },
-  async open() { this.render(); if (!FX.rates) { await FX.load(); this.render(); } },
+  async open() {
+    this.initMap(); this.fitNext = true; this.render();
+    if (!this.popHook) {
+      this.popHook = true;
+      document.getElementById('dn-map').addEventListener('click', (e) => {
+        const a = e.target.closest('[data-card]'); if (!a) return;
+        e.preventDefault();
+        const c = document.querySelector(`.dn-card[data-dn="${a.dataset.card}"]`);
+        if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1200); }
+      });
+    }
+    if (!FX.rates) { await FX.load(); this.render(); }
+  },
   render() {
     const $ = (id) => document.getElementById(id);
-    $('dn-filters').innerHTML = Object.entries(DINNER_KINDS).map(([k, l]) => `<button class="tr-dir${k === this.kind ? ' on' : ''}" data-k="${k}">${l}</button>`).join('')
+    $('dn-filters').innerHTML = Object.entries(DINNER_KINDS).map(([k, l]) => `<button class="tr-dir${k === this.kind ? ' on' : ''}" data-k="${k}">${this.KIND_COLOR[k] ? `<i class="dn-dot" style="background:${this.KIND_COLOR[k]}"></i>` : ''}${l}</button>`).join('')
       + `<span class="dn-sort"><button class="${this.sort === 'price' ? 'on' : ''}" data-sort="price">€ prezzo</button><button class="${this.sort === 'dist' ? 'on' : ''}" data-sort="dist">📍 vicini</button></span>`;
     let list = DINNER.filter((x) => this.kind === 'all' || x.kind === this.kind);
     list = list.slice().sort((a, b) => this.sort === 'dist' && App.pos ? this.dist(a) - this.dist(b) : (a.isk[0] + a.isk[1]) - (b.isk[0] + b.isk[1]));
-    $('dn-list').innerHTML = list.map((x) => {
+    $('dn-list').innerHTML = list.map((x, i) => {
       const d = this.dist(x);
       const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.name + ' ' + x.addr + ' Iceland');
-      return `<div class="dn-card">
-        <div class="dn-top"><span class="dn-name">${escH(x.name)}</span><span class="dn-eur">${this.range(x.isk)}</span></div>
+      return `<div class="dn-card" data-dn="${x.id}">
+        <div class="dn-top"><span class="dn-name"><span class="dn-pin sm" style="background:${this.KIND_COLOR[x.kind]}">${i + 1}</span>${escH(x.name)}</span><span class="dn-eur">${this.range(x.isk)}</span></div>
         <div class="dn-food">${escH(x.food)}</div>
         <div class="dn-why">${escH(x.why)}</div>
         <div class="dn-meta">${escH(DINNER_KINDS[x.kind])} · ${x.isk[0] === x.isk[1] ? FX.fmt(x.isk[0], 'ISK') : FX.fmt(x.isk[0], 'ISK') + '–' + FX.fmt(x.isk[1], 'ISK')} kr a persona${d != null && d < 200 ? ' · ' + (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km' : ''}</div>
@@ -234,6 +284,7 @@ const Dinner = {
         <a class="dn-maps" href="${maps}" target="_blank" rel="noopener">📍 ${escH(x.addr)} ›</a>
       </div>`;
     }).join('');
+    this.drawMap(list);
     const r = (FX.rates && FX.perEur('ISK')) || FX.DOC_RATE;
     $('dn-note').textContent = `Prezzi indicativi a persona (bevande escluse), aggiornati a dicembre 2026; in euro al cambio 1 € = ${FX.fmt(r, 'ISK')} kr. `
       + 'Orari da ricontrollare, soprattutto il 1 gennaio (molti posti chiusi o con orari ridotti). L\'acqua del rubinetto è gratis ovunque: chiedete "vatn".';

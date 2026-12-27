@@ -479,3 +479,13 @@ table.spots { width: 100%; border-collapse: collapse; }
 .dn-why { font-size: 13px; color: var(--slate); line-height: 1.35; }
 .dn-meta { font-size: 13px; color: var(--slate); }
 .dn-maps { font-size: 14px; color: var(--olive); font-weight: 600; text-decoration: none; margin-top: 2px; }
+.dn-map { height: 34%; min-height: 200px; flex: none; position: relative; background: var(--navy); }
+#screen-dinner .leaflet-bottom.leaflet-right { bottom: 0; }
+#dn-body { padding-top: 10px; }
+.dn-pin { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--navy);
+  box-shadow: 0 0 0 2px var(--navy), 0 2px 6px #0007; }
+.dn-pin.sm { width: 22px; height: 22px; font-size: 11px; box-shadow: none; flex: none; }
+.dn-name { display: flex; align-items: center; gap: 8px; }
+.dn-card.flash { box-shadow: inset 0 0 0 2px var(--olive); }
+.dn-pop-eur { color: var(--olive); }
+.dn-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
