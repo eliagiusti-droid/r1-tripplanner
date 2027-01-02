@@ -19,7 +19,8 @@ L'app si apre anche senza rete, con gli ultimi dati salvati.
 | Sezione | Cosa fa |
 |---|---|
 | **Home** | Meteo di oggi (temperatura, max/min, raffiche, alba/tramonto, prossime 12 ore) con sotto una seconda fila: probabilità di aurora ora per ora (luce di giorno, punteggio 0–100 di notte) e in basso le 5 giornate dell'itinerario; in alto a destra il tasto **Strumenti** |
-| **Strumenti** | Meteo, Aurora, Strade, Valuta, Traduttore, Cena, Posizione |
+| **Strumenti** | Meteo, Aurora, Strade, Valuta, Traduttore, Benzina, Cena, Posizione |
+| **Benzina** | Mappa di tutte le ~240 stazioni d'Islanda con il prezzo (benzina 95 o diesel, colori dal più economico al più caro) e lista dal basso delle più economiche vicine in ordine di distanza, con € al litro, risparmio su 40 l e "Vai" in Google Maps. Dati: [Gasvaktin](https://github.com/gasvaktin/gasvaktin), open source |
 | **Cena** | Mappa con tutti i ristoranti (numeri e colori per tipo; tocca una scheda per centrarla) e 16 posti economici di Reykjavík (`js/dinner.js`): tipo di cibo, prezzo a persona in ISK e in € al cambio del giorno, orari, indirizzo con link a Maps; filtri per tipo e ordine per prezzo o distanza |
 | **Valuta** | Convertitore €/ISK (anche USD, GBP, CHF) con cambio BCE (Frankfurter, riserva ExchangeRate-API, offline il cambio del documento), importi veloci e divisione in 4 |
 | **Traduttore** | Italiano ⇄ islandese/inglese con MyMemory (gratuito) + frasi utili con pronuncia, anche offline |
@@ -99,7 +100,7 @@ della previsione NOAA a 27 giorni (`27-day-outlook.txt`), meno precisa, e la sch
 
 ## Fonti dati (gratuite)
 
-Open-Meteo (meteo, nuvole, ricerca città) · NOAA SWPC (Kp, OVATION) · Vegagerðin (strade) · OSRM (percorsi) · OpenStreetMap (sfondo mappe) · BigDataCloud (nome della località) · Frankfurter/BCE e ExchangeRate-API (cambi) · MyMemory (traduzioni) · Wikimedia Commons (foto).
+Open-Meteo (meteo, nuvole, ricerca città) · NOAA SWPC (Kp, OVATION) · Vegagerðin (strade) · OSRM (percorsi) · OpenStreetMap (sfondo mappe) · BigDataCloud (nome della località) · Frankfurter/BCE e ExchangeRate-API (cambi) · MyMemory (traduzioni) · Gasvaktin (prezzi carburante) · Wikimedia Commons (foto).
 
 ## File
 
