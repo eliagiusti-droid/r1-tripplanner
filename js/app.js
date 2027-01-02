@@ -235,7 +235,8 @@
     if (cb) {
       // mostra i tratti chiusi insieme al percorso previsto per arrivare alla tappa
       const s = Trip.poi, leg = Trip.roadLevel(s).leg;
-      const route = leg && leg.coords ? { coords: leg.coords, km: leg.km, to: s.name,
+      const route = leg && leg.coords ? { coords: leg.coords, km: leg.km, to: s.name, runs: leg.runs,
+        gmaps: `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${leg.from.lat},${leg.from.lon}&destination=${encodeURIComponent(s.maps || s.name + ', Iceland')}`,
         from: leg.from.id === 'base' ? 'Casa (Kópavogur)' : leg.from.id === 'airport' ? 'Aeroporto' : (leg.from.name || leg.from.gname || '') } : null;
       show('roads'); Roads.highlight(cb.dataset.closed.split(','), { route }); return;
     }

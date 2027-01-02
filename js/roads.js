@@ -290,6 +290,20 @@ const Roads = {
     return `<p class="near-note">Vicino al percorso c'è una strada chiusa (${escH(names)}), ma non ci passate: non cambia il giudizio.</p>`
       + `<button class="btn near-btn" data-closed="${ids.join(',')}">Vedi sulla mappa la strada chiusa vicina</button>`;
   },
+  // Elenco strada per strada di un percorso (tratti Vegagerðin con stato e km progressivi)
+  segList(runs) {
+    let html = '<ol class="segs">', km = 0;
+    runs.forEach((x, i) => {
+      const lv = x.id ? this.LEVELS[x.level] || this.LEVELS.unknown : null;
+      const desc = x.id ? (this.it(x.desc, x.code) || lv.label) : 'Strada non monitorata (centri abitati, strade locali)';
+      html += `<li data-i="${i}" class="${x.id ? '' : 'none'}">`
+        + `<span class="seg-bar" style="background:${lv ? lv.color : 'transparent'};${lv && lv.dash ? 'background:repeating-linear-gradient(' + lv.color + ' 0 5px, transparent 5px 9px)' : ''}"></span>`
+        + `<span class="seg-main"><b>${x.id ? (x.road ? 'Strada ' + escH(x.road) + ' · ' : '') + escH(x.name || '') : 'Altre strade'}</b><span>${escH(desc)}${x.weight ? ' · ' + escH(x.weight) : ''}</span></span>`
+        + `<span class="seg-km">km ${Math.round(km)}<small>${x.km < 1 ? '<1' : Math.round(x.km)} km</small></span></li>`;
+      km += x.km;
+    });
+    return html + '</ol>';
+  },
   // Evidenzia dei tratti sulla mappa e mostra il loro stato ATTUALE (se riaperti, lo si vede subito)
   // opts.route = { coords: [[lat, lon]...], from, to, km }: il percorso previsto della tappa, evidenziato sotto i tratti chiusi
   async highlight(ids, opts = {}) {
@@ -333,8 +347,10 @@ const Roads = {
     }).join('');
     const rt = this.hlRoute;
     document.getElementById('roads-sheet-body').innerHTML =
-      (rt ? `<div class="hl-route"><span class="hl-sw"></span><span><b>Percorso previsto</b> (dal link Google Maps del documento)<br>A ${escH(rt.from)} → B ${escH(rt.to)}${rt.km ? ' · ' + Math.round(rt.km) + ' km' : ''}</span></div>` : '')
-      + `<div class="sheet-title">Tratt${ids.length > 1 ? 'i evidenziati' : 'o evidenziato'} sulla mappa</div>${items}`
+      `<div class="sheet-title">Tratt${ids.length > 1 ? 'i chiusi evidenziati' : 'o evidenziato'} sulla mappa</div>${items}`
+      + (rt ? `<div class="hl-route"><span class="hl-sw"></span><span><b>Percorso previsto, strada per strada</b><br>A ${escH(rt.from)} → B ${escH(rt.to)}${rt.km ? ' · ' + Math.round(rt.km) + ' km' : ''}</span></div>`
+        + (rt.runs && rt.runs.length ? this.segList(rt.runs) : '')
+        + (rt.gmaps ? `<a class="btn ghost" href="${escH(rt.gmaps)}" target="_blank" rel="noopener">🗺️ Confronta con questo tratto in Google Maps</a>` : '') : '')
       + '<p class="sheet-note">Stato attuale secondo Vegagerðin, aggiornato ogni 15 minuti. Per conferma: umferdin.is o 1777.</p>'
       + `<button class="btn ghost" id="hl-close">${this.result ? 'Torna al percorso' : 'Chiudi'}</button>`;
     document.getElementById('hl-close').onclick = () => this.unhighlight();
@@ -407,18 +423,7 @@ const Roads = {
     html += this.closedButton(b.runs);
     if (b !== res.shortest) html += this.closedButton(res.shortest.runs).replace('Vedi sulla mappa:', 'Vedi il tratto chiuso del percorso più breve:');
     if (b !== res.shortest) html += `<p class="warnbox">Il percorso più breve passa da una strada chiusa: ti mostro un'alternativa più lunga (${Math.round(b.km)} km invece di ${Math.round(res.shortest.km)} km).</p>`;
-    html += '<ol class="segs">';
-    let km = 0;
-    b.runs.forEach((x, i) => {
-      const lv = x.id ? this.LEVELS[x.level] || this.LEVELS.unknown : null;
-      const desc = x.id ? (this.it(x.desc, x.code) || lv.label) : 'Strada non monitorata (centri abitati, strade locali)';
-      html += `<li data-i="${i}" class="${x.id ? '' : 'none'}">`
-        + `<span class="seg-bar" style="background:${lv ? lv.color : 'transparent'};${lv && lv.dash ? 'background:repeating-linear-gradient(' + lv.color + ' 0 5px, transparent 5px 9px)' : ''}"></span>`
-        + `<span class="seg-main"><b>${x.id ? (x.road ? 'Strada ' + escH(x.road) + ' · ' : '') + escH(x.name || '') : 'Altre strade'}</b><span>${escH(desc)}${x.weight ? ' · ' + escH(x.weight) : ''}</span></span>`
-        + `<span class="seg-km">km ${Math.round(km)}<small>${x.km < 1 ? '<1' : Math.round(x.km)} km</small></span></li>`;
-      km += x.km;
-    });
-    html += '</ol>';
+    html += this.segList(b.runs);
     html += `<div class="sheet-note">${Math.round(monitored)} km su ${Math.round(b.km)} km coperti dai dati di Vegagerðin. `
       + 'Il percorso è calcolato da OSRM (OpenStreetMap), che non conosce le chiusure: per questo ogni tratto viene verificato con Vegagerðin. '
       + 'Prima di partire controlla sempre <a href="https://umferdin.is/en" target="_blank" rel="noopener">umferdin.is</a> o chiama il <a href="tel:1777">1777</a>.</div>';
