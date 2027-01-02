@@ -232,7 +232,13 @@
   });
   $('trip-poi-body').addEventListener('click', (e) => {
     const cb = e.target.closest('[data-closed]');
-    if (cb) { show('roads'); Roads.highlight(cb.dataset.closed.split(',')); return; }
+    if (cb) {
+      // mostra i tratti chiusi insieme al percorso previsto per arrivare alla tappa
+      const s = Trip.poi, leg = Trip.roadLevel(s).leg;
+      const route = leg && leg.coords ? { coords: leg.coords, km: leg.km, to: s.name,
+        from: leg.from.id === 'base' ? 'Casa (Kópavogur)' : leg.from.id === 'airport' ? 'Aeroporto' : (leg.from.name || leg.from.gname || '') } : null;
+      show('roads'); Roads.highlight(cb.dataset.closed.split(','), { route }); return;
+    }
     if (!e.target.closest('#poi-route')) return;
     const s = Trip.poi, leg = Trip.roadLevel(s).leg;
     const prev = leg ? leg.from : (Trip.routes(s.day).map((r) => r.pts[r.pts.findIndex((w) => w.id === s.id) - 1]).find(Boolean) || TRIP.base);

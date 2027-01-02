@@ -291,12 +291,20 @@ const Roads = {
       + `<button class="btn near-btn" data-closed="${ids.join(',')}">Vedi sulla mappa la strada chiusa vicina</button>`;
   },
   // Evidenzia dei tratti sulla mappa e mostra il loro stato ATTUALE (se riaperti, lo si vede subito)
-  async highlight(ids) {
+  // opts.route = { coords: [[lat, lon]...], from, to, km }: il percorso previsto della tappa, evidenziato sotto i tratti chiusi
+  async highlight(ids, opts = {}) {
     await this.load();
     if (!this.map || !this.geo) return;
     this.draw();
     if (this.hlLayer) { this.map.removeLayer(this.hlLayer); this.hlLayer = null; }
-    const g = L.layerGroup(), all = [];
+    const g = L.layerGroup(), all = [], rt = opts.route && opts.route.coords && opts.route.coords.length > 1 ? opts.route : null;
+    if (rt) {
+      g.addLayer(L.polyline(rt.coords, { renderer: this.renderer, color: '#183059', weight: 12, opacity: .9, interactive: false }));
+      g.addLayer(L.polyline(rt.coords, { renderer: this.renderer, color: '#abb557', weight: 6, opacity: 1, interactive: false }));
+      const end = (ll, t) => L.marker(ll, { interactive: false, icon: L.divIcon({ className: '', iconSize: [24, 24], iconAnchor: [12, 12], html: `<div class="rt-end">${t}</div>` }) });
+      g.addLayer(end(rt.coords[0], 'A')); g.addLayer(end(rt.coords[rt.coords.length - 1], 'B'));
+      all.push(...rt.coords);
+    }
     ids.forEach((id) => {
       const f = this.byId[id]; if (!f) return;
       const ll = f.lines.map((ln) => ln.map(([x, y]) => [y, x]));
@@ -308,7 +316,7 @@ const Roads = {
     });
     if (!all.length) return;
     this.hlLayer = g.addTo(this.map);
-    this.hlIds = ids;
+    this.hlIds = ids; this.hlRoute = rt;
     this.setSheet(false);
     this.renderHighlight(ids);
     setTimeout(() => this.fitFree(L.latLngBounds(all), 11), 280);
@@ -323,15 +331,17 @@ const Roads = {
         <span>${escH(this.it(s.desc, s.code) || lv.label)}${s.recorded ? ' · rilevato alle ' + fmtTime(new Date(s.recorded)) : ''}</span>
       </div>`;
     }).join('');
+    const rt = this.hlRoute;
     document.getElementById('roads-sheet-body').innerHTML =
-      `<div class="sheet-title">Tratt${ids.length > 1 ? 'i evidenziati' : 'o evidenziato'} sulla mappa</div>${items}`
+      (rt ? `<div class="hl-route"><span class="hl-sw"></span><span><b>Percorso previsto</b> (dal link Google Maps del documento)<br>A ${escH(rt.from)} → B ${escH(rt.to)}${rt.km ? ' · ' + Math.round(rt.km) + ' km' : ''}</span></div>` : '')
+      + `<div class="sheet-title">Tratt${ids.length > 1 ? 'i evidenziati' : 'o evidenziato'} sulla mappa</div>${items}`
       + '<p class="sheet-note">Stato attuale secondo Vegagerðin, aggiornato ogni 15 minuti. Per conferma: umferdin.is o 1777.</p>'
       + `<button class="btn ghost" id="hl-close">${this.result ? 'Torna al percorso' : 'Chiudi'}</button>`;
     document.getElementById('hl-close').onclick = () => this.unhighlight();
   },
   unhighlight() {
     if (this.hlLayer) { this.map.removeLayer(this.hlLayer); this.hlLayer = null; }
-    this.hlIds = null;
+    this.hlIds = null; this.hlRoute = null;
     if (this.result) { this.renderResult(); this.drawRoute(); } else this.renderSheet(App.pos, !!this.status);
   },
   popup(id, road, name, s) {
@@ -473,7 +483,7 @@ const Roads = {
   },
   clear() {
     if (this.hlLayer) { this.map.removeLayer(this.hlLayer); this.hlLayer = null; }
-    this.hlIds = null;
+    this.hlIds = null; this.hlRoute = null;
     this.result = null; this.to = null;
     document.getElementById('roads-to').value = '';
     if (this.routeLayer) { this.map.removeLayer(this.routeLayer); this.routeLayer = null; }

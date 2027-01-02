@@ -515,3 +515,8 @@ table.spots { width: 100%; border-collapse: collapse; }
 .fuel-rows { display: flex; flex-direction: column; gap: 6px; }
 .fuel-list .sheet-note { margin: 10px 2px 4px; }
 .fuel-price { width: 66px; font-size: 19px; }
+.rt-end { width: 24px; height: 24px; border-radius: 50%; background: var(--olive); color: var(--navy); font-size: 12px; font-weight: 800;
+  display: grid; place-items: center; box-shadow: 0 0 0 2px var(--navy), 0 2px 6px #0007; }
+.hl-route { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--slate); margin-bottom: 10px; line-height: 1.4; }
+.hl-route b { color: var(--ink); }
+.hl-sw { flex: none; width: 22px; height: 6px; border-radius: 3px; background: var(--olive); box-shadow: 0 0 0 2px var(--navy); margin-top: 6px; }

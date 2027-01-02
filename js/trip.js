@@ -138,8 +138,19 @@ const Trip = {
       await new Promise((ok) => setTimeout(ok, 400)); // servizio dimostrativo: richieste distanziate
       return j.routes[0].legs;
     };
-    const evalLeg = (leg, from, extra) => Object.assign({ km: leg.distance / 1000, min: leg.duration / 60, from }, extra,
-      Roads.evalCoords(leg.steps.flatMap((st) => st.geometry.coordinates)));
+    // geometria del tratto alleggerita (un punto ogni ~80 m) per disegnarlo evidenziato sulla mappa delle strade
+    const thin = (cs) => {
+      const out = [];
+      cs.forEach(([x, y], i) => {
+        const l = out[out.length - 1];
+        if (!l || i === cs.length - 1 || Math.hypot((x - l[1]) * 47000, (y - l[0]) * 111000) > 80) out.push([y, x]);
+      });
+      return out;
+    };
+    const evalLeg = (leg, from, extra) => {
+      const cs = leg.steps.flatMap((st) => st.geometry.coordinates);
+      return Object.assign({ km: leg.distance / 1000, min: leg.duration / 60, from, coords: thin(cs) }, extra, Roads.evalCoords(cs));
+    };
     for (const d of TRIP.days) {
       const legs = {}, errors = [];
       for (const rt of this.routes(d)) {
